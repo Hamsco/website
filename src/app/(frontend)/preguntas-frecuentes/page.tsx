@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { MessageCircle } from 'lucide-react'
 import React from 'react'
 
-import { FaqAccordion } from '@/components/FaqAccordion'
-import { getFaqs, getSiteSettings } from '@/lib/payload'
-import { buildWhatsAppUrl } from '@/lib/whatsapp'
+import { FaqExplorerSection } from '@/components/home/FaqExplorerSection'
+import { HomeHeroSection } from '@/components/home/HomeHeroSection'
+import { HomeScrollShell } from '@/components/home/HomeScrollShell'
+import { ReviewsPurchaseOrderSlider } from '@/components/home/ReviewsPurchaseOrderSlider'
+import { SocialShippingBoxesSection } from '@/components/home/SocialShippingBoxesSection'
+import { MASCOT_ILLUSTRATIONS } from '@/lib/mascot-illustrations'
+import { getFaqs, getSiteSettings, getTestimonials } from '@/lib/payload'
+import { buildWhatsAppUrlOrNull } from '@/lib/whatsapp'
 
 export const metadata: Metadata = {
   title: 'Preguntas Frecuentes',
@@ -16,50 +19,66 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function FaqsPage() {
-  const [faqs, settings] = await Promise.all([getFaqs(), getSiteSettings()])
-  const waUrl = buildWhatsAppUrl({
+  const [faqs, settings, testimonials] = await Promise.all([
+    getFaqs(),
+    getSiteSettings(),
+    getTestimonials(),
+  ])
+
+  const waUrl = buildWhatsAppUrlOrNull({
     phone: settings.whatsappNumber,
     defaultMessage: 'Hola Hamsco, tengo una duda antes de realizar mi compra.',
   })
 
   return (
-    <section className="hamsco-section hamsco-section-warm min-h-[70vh]">
-      <div className="hamsco-container max-w-4xl space-y-8">
-        <div className="space-y-3">
-          <span className="hamsco-badge">Centro de ayuda</span>
-          <h1>Preguntas frecuentes</h1>
-          <p className="text-base text-[var(--hamsco-ink-muted)]">
-            Transparencia total sobre nuestros pallets de Costco, Amazon y Walmart, envíos nacionales y garantías de servicio.
-          </p>
-        </div>
+    <HomeScrollShell>
+      {/* 1. Portada interactiva FAQs (100vh) */}
+      <HomeHeroSection
+        fitBelowHeader
+        scrollTargetId="preguntas-explorador"
+        badge="Transparencia operativa"
+        title="Preguntas frecuentes"
+        subtitle="Todo sobre pallets de Costco, Amazon y Walmart, envíos por código postal, condiciones de lote y facturación CFDI."
+        primaryCta={{
+          label: 'Ver respuestas',
+          href: '#preguntas-explorador',
+        }}
+        secondaryCta={
+          waUrl
+            ? {
+                label: 'Escribir por WhatsApp',
+                href: waUrl,
+                isExternal: true,
+                isWhatsApp: true,
+              }
+            : {
+                label: 'Solicitar cotización',
+                href: '/cotizar',
+              }
+        }
+        image={MASCOT_ILLUSTRATIONS.soporte}
+        elementosPortada={[
+          { blockType: 'destacado', texto: 'Compras y lotes' },
+          { blockType: 'destacado', texto: 'Envíos por CP' },
+          { blockType: 'destacado', texto: 'Facturación CFDI' },
+          { blockType: 'indicadorScroll', texto: 'Explorar dudas' },
+        ]}
+      />
 
-        <div className="hamsco-card p-6 sm:p-8">
-          <FaqAccordion items={faqs} includeJsonLd />
-        </div>
+      {/* 2. Explorador filtrable de preguntas (100vh) */}
+      <FaqExplorerSection faqs={faqs} />
 
-        <div className="hamsco-card p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white">
-          <div>
-            <h2 className="text-xl">¿Tienes otra duda específica?</h2>
-            <p className="text-sm text-[var(--hamsco-ink-muted)] mt-1">
-              Nuestro equipo comercial te atiende directo por WhatsApp o mediante el cotizador.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hamsco-btn-whatsapp text-sm"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Escribir por WhatsApp</span>
-            </a>
-            <Link href="/cotizar" className="hamsco-btn-outline text-sm">
-              <span>Ir a cotizar</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
+      {/* 3. Prueba social real estilo Órdenes de Compra (100vh) */}
+      {testimonials.length > 0 ? (
+        <ReviewsPurchaseOrderSlider
+          badge="Prueba social real"
+          heading="Experiencia de compradores en México"
+          testimonials={testimonials}
+        />
+      ) : null}
+
+      {/* 4. Síguenos en redes sociales: cajas de envío + embeds (100vh) */}
+      <SocialShippingBoxesSection settings={settings} />
+    </HomeScrollShell>
   )
 }

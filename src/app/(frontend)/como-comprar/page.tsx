@@ -1,109 +1,110 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowRight, CheckCircle2, MessageCircle, PackageCheck, ShieldCheck, Truck } from 'lucide-react'
 import React from 'react'
 
-import { getHomePageData, getSiteSettings } from '@/lib/payload'
-import { buildWhatsAppUrl } from '@/lib/whatsapp'
+import { HomeHeroSection } from '@/components/home/HomeHeroSection'
+import { HomeScrollShell } from '@/components/home/HomeScrollShell'
+import { PillarsForkliftSection } from '@/components/home/PillarsForkliftSection'
+import { ProcessShippingNotesSection } from '@/components/home/ProcessShippingNotesSection'
+import { ReviewsPurchaseOrderSlider } from '@/components/home/ReviewsPurchaseOrderSlider'
+import { SocialShippingBoxesSection } from '@/components/home/SocialShippingBoxesSection'
+import { getHowToBuyIllustration, MASCOT_ILLUSTRATIONS } from '@/lib/mascot-illustrations'
+import { getHomePageData, getSiteSettings, getTestimonials } from '@/lib/payload'
+import { buildWhatsAppUrlOrNull } from '@/lib/whatsapp'
 
 export const metadata: Metadata = {
   title: 'Cómo Comprar y Envíos',
   description:
-    'Conoce cómo comprar pallets, saldos y liquidaciones en Hamsco Store México: fotos reales, cotización por código postal y envíos a los 32 estados.',
+    'Conoce cómo comprar pallets, saldos y liquidaciones en Hamsco Store México: fotos reales, cotización por código postal y envíos a todo México.',
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function ComoComprarPage() {
-  const [home, settings] = await Promise.all([getHomePageData(), getSiteSettings()])
-  const waUrl = buildWhatsAppUrl({
+  const [home, settings, testimonials] = await Promise.all([
+    getHomePageData(),
+    getSiteSettings(),
+    getTestimonials(),
+  ])
+
+  const waUrl = buildWhatsAppUrlOrNull({
     phone: settings.whatsappNumber,
     defaultMessage: 'Hola Hamsco, quiero conocer el proceso de compra y envío para mi código postal.',
   })
 
   return (
-    <>
-      <section className="hamsco-section hamsco-section-warm border-b border-[var(--hamsco-sand)]">
-        <div className="hamsco-container max-w-4xl space-y-4">
-          <span className="hamsco-badge">Guía paso a paso</span>
-          <h1>Cómo comprar pallets y lotes en Hamsco Store México</h1>
-          <p className="text-base sm:text-lg text-[var(--hamsco-ink-muted)] leading-relaxed">
-            Nuestro proceso está diseñado para darte certidumbre en cada etapa: sabes el origen real de tu mercancía, ves evidencia actual antes de pagar y recibes acompañamiento hasta tu entrega.
-          </p>
-        </div>
-      </section>
+    <HomeScrollShell>
+      {/* 1. Portada interactiva Cómo Comprar (100vh) */}
+      <HomeHeroSection
+        fitBelowHeader
+        scrollTargetId="proceso-simple"
+        badge="Guía comercial y logística"
+        title="Cómo comprar pallets y lotes en Hamsco"
+        subtitle="Proceso claro en 4 pasos: revisas condición y evidencia real, cotizamos flete exacto a tu código postal y te acompañamos hasta tu entrega."
+        primaryCta={
+          waUrl
+            ? {
+                label: 'Cotizar por WhatsApp',
+                href: waUrl,
+                isExternal: true,
+                isWhatsApp: true,
+              }
+            : {
+                label: 'Solicitar cotización',
+                href: '/cotizar',
+              }
+        }
+        secondaryCta={{
+          label: 'Ver catálogo',
+          href: '/catalogo',
+        }}
+        image={MASCOT_ILLUSTRATIONS.envios}
+        elementosPortada={[
+          { blockType: 'destacado', texto: 'Envío por CP o recolección' },
+          { blockType: 'destacado', texto: 'Evidencia antes de pagar' },
+          { blockType: 'destacado', texto: 'Posventa humana directa' },
+          { blockType: 'indicadorScroll', texto: 'Ver pasos' },
+        ]}
+      />
 
-      <section className="hamsco-section">
-        <div className="hamsco-container space-y-14">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {home.howToBuySteps.map((step) => (
-              <div key={step.stepNumber} className="hamsco-card p-6 flex flex-col">
-                <span className="font-display text-4xl text-[var(--hamsco-amber)] tabular-nums mb-4">
-                  {step.stepNumber}
-                </span>
-                <h2 className="text-xl mb-2">{step.title}</h2>
-                <p className="text-sm text-[var(--hamsco-ink-muted)] leading-relaxed">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
+      {/* 2. Pasos estilo notas de envío de paquetería (100vh) */}
+      <ProcessShippingNotesSection
+        badge="Proceso simple"
+        heading="Tu compra paso a paso"
+        guideHref="/cotizar"
+        guideLabel="Cotizar con mi CP"
+        steps={home.howToBuySteps.map((step, idx) => {
+          const stepVisual = getHowToBuyIllustration(idx)
+          return {
+            numero: step.stepNumber,
+            titulo: step.title,
+            descripcion: step.description,
+            imageUrl: stepVisual.url,
+            imageAlt: stepVisual.alt,
+          }
+        })}
+      />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="hamsco-card p-6 space-y-3">
-              <Truck className="w-6 h-6 text-[var(--hamsco-blue-slate)]" />
-              <h3 className="text-lg">Logística nacional y recolección</h3>
-              <p className="text-sm text-[var(--hamsco-ink-muted)]">
-                Enviamos tarimas emplayadas y cajas master a los 32 estados de la República mediante paquetería y transporte consolidado, o puedes recolectar en almacén previa cita.
-              </p>
-            </div>
-            <div className="hamsco-card p-6 space-y-3">
-              <ShieldCheck className="w-6 h-6 text-[var(--hamsco-amber-deep)]" />
-              <h3 className="text-lg">Transparencia en saldos y liquidaciones</h3>
-              <p className="text-sm text-[var(--hamsco-ink-muted)]">
-                Indicamos claramente si el lote es sobreinventario nuevo, empaque dañado o devolución revisada Grado A/B. Nunca vendemos a ciegas sin mostrarte el lote físico.
-              </p>
-            </div>
-            <div className="hamsco-card p-6 space-y-3">
-              <PackageCheck className="w-6 h-6 text-[var(--hamsco-amber-deep)]" />
-              <h3 className="text-lg">Acompañamiento posventa</h3>
-              <p className="text-sm text-[var(--hamsco-ink-muted)]">
-                Damos seguimiento a tu guía de envío, te asesoramos para maximizar tu rotación y priorizamos reposiciones para clientes frecuentes.
-              </p>
-            </div>
-          </div>
+      {/* 3. Pilares de servicio estilo pallets con montacargas (100vh) */}
+      <PillarsForkliftSection
+        badge="Garantía operativa"
+        heading="Nuestros 4 pilares de servicio"
+        items={home.pillars.map((pillar) => ({
+          titulo: pillar.title,
+          descripcion: pillar.description,
+        }))}
+      />
 
-          <div className="hamsco-card p-8 bg-[var(--hamsco-surface-warm)] space-y-5">
-            <h2>Nuestros 4 pilares de servicio</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {home.pillars.map((pillar) => (
-                <div key={pillar.title} className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[var(--hamsco-amber-deep)] shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="text-base">{pillar.title}</h3>
-                    <p className="text-sm text-[var(--hamsco-ink-muted)]">{pillar.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-3 pt-3">
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hamsco-btn-whatsapp"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Cotizar por WhatsApp</span>
-              </a>
-              <Link href="/catalogo" className="hamsco-btn-primary">
-                <span>Explorar catálogo</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+      {/* 4. Prueba social real estilo Órdenes de Compra (100vh) */}
+      {testimonials.length > 0 ? (
+        <ReviewsPurchaseOrderSlider
+          badge="Prueba social real"
+          heading="Clientes que ya recibieron su lote"
+          testimonials={testimonials}
+        />
+      ) : null}
+
+      {/* 5. Síguenos en redes sociales: cajas de envío + embeds (100vh) */}
+      <SocialShippingBoxesSection settings={settings} />
+    </HomeScrollShell>
   )
 }
