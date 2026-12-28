@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 108" fill="none" role="img" aria-label="Cargando HAMSCO — Hamsco Store México">
+  <style>
+    .h-cart-chassis {
+      transform-origin: 42px 76px;
+      animation: h-cart-bounce 0.78s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    .h-hamster {
+      transform-origin: 41px 52px;
+      animation: h-hamster-bob 0.78s cubic-bezier(0.45, 0.05, 0.55, 0.95) -0.11s infinite;
+    }
+    .h-eyes {
+      transform-origin: 44.5px 22.6px;
+      animation: h-blink 3.4s ease-in-out infinite;
+    }
+    .h-bag {
+      transform-origin: 40px 38px;
+      animation: h-bag-sway 0.78s ease-in-out -0.18s infinite;
+    }
+    .h-wheel-l {
+      transform-origin: 18.8px 90px;
+      animation: h-spin-ccw 0.78s linear infinite;
+    }
+    .h-wheel-r {
+      transform-origin: 52.3px 90px;
+      animation: h-spin-ccw 0.78s linear infinite;
+    }
+    .h-track-dash {
+      animation: h-track-scroll 0.78s linear infinite;
+    }
+    .h-streak-1 {
+      animation: h-streak 0.78s ease-out infinite;
+    }
+    .h-streak-2 {
+      animation: h-streak 0.78s ease-out 0.36s infinite;
+    }
+    .h-letter {
+      animation: h-letter-pulse 2.2s ease-in-out infinite;
+    }
+    .h-l1 { animation-delay: 0s; }
+    .h-l2 { animation-delay: 0.09s; }
+    .h-l3 { animation-delay: 0.18s; }
+    .h-l4 { animation-delay: 0.27s; }
+    .h-l5 { animation-delay: 0.36s; }
+    .h-l6 { animation-delay: 0.45s; }
+
+    @keyframes h-cart-bounce {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      30% { transform: translateY(-1.8px) rotate(-1.1deg); }
+      65% { transform: translateY(0.5px) rotate(0.7deg); }
+    }
+    @keyframes h-hamster-bob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      35% { transform: translateY(-2.0px) rotate(1.4deg); }
+      70% { transform: translateY(0.5px) rotate(-0.8deg); }
+    }
+    @keyframes h-blink {
+      0%, 72%, 80%, 100% { transform: scaleY(1); }
+      76% { transform: scaleY(0.08); }
+    }
+    @keyframes h-bag-sway {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      45% { transform: translateY(-0.9px) rotate(-2.2deg); }
+    }
+    @keyframes h-spin-ccw {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes h-track-scroll {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes h-streak {
+      0% { transform: translateX(-4px); opacity: 0; }
+      30% { opacity: 0.75; }
+      100% { transform: translateX(10px); opacity: 0; }
+    }
+    @keyframes h-letter-pulse {
+      0%, 60%, 100% { opacity: 1; }
+      30% { opacity: 0.62; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .h-cart-chassis,
+      .h-hamster,
+      .h-eyes,
+      .h-bag,
+      .h-wheel-l,
+      .h-wheel-r,
+      .h-track-dash,
+      .h-streak-1,
+      .h-streak-2 {
+        animation: none !important;
+      }
+      .h-letter {
+        animation: h-letter-pulse 2.6s ease-in-out infinite;
+      }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="ha-bag-grad" x1="33" y1="28" x2="47" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2EA7E0" />
+      <stop offset="55%" stop-color="#2677C2" />
+      <stop offset="100%" stop-color="#224A9A" />
+    </linearGradient>
+    <linearGradient id="ha-bag-handle" x1="39" y1="26" x2="47" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58BAE9" />
+      <stop offset="100%" stop-color="#346AB6" />
+    </linearGradient>
+    <clipPath id="ha-body-clip">
+      <path d="M27.6 18.4 C25.2 13.8 27.6 7.8 33.0 7.6 C36.6 7.5 39.2 9.8 39.8 12.2 C43.4 10.6 48.8 11.0 52.4 13.4 C54.6 10.6 59.0 10.0 62.0 12.6 C64.6 14.9 64.4 19.2 61.8 21.8 C63.6 25.0 63.4 28.4 62.6 31.2 C64.4 35.6 64.6 42.2 63.2 48.2 C61.8 54.0 59.5 58.2 57.6 60.4 L20.0 58.0 C17.4 50.8 17.0 42.0 19.6 34.2 C21.2 29.4 24.4 26.2 26.2 23.6 C26.0 21.4 26.6 19.8 27.6 18.4 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Pista sutil bajo las ruedas (movimiento izquierda -> derecha para carrito rodando hacia la izquierda) -->
+  <line x1="6" y1="101.5" x2="76" y2="101.5" stroke="#D9C2BC" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 6 4 4" class="h-track-dash" />
+
+  <!-- Estelas discretas de avance detrás del manubrio -->
+  <g stroke="#FBA904" stroke-width="1.8" stroke-linecap="round">
+    <line x1="74" y1="49" x2="83" y2="49" class="h-streak-1" />
+    <line x1="71" y1="57" x2="79" y2="57" stroke="#587CB4" class="h-streak-2" />
+  </g>
+
+  <!-- Isotipo animado -->
+  <g id="ha-isotipo">
+    <g class="h-cart-chassis">
+      <g class="h-hamster">
+        <g clip-path="url(#ha-body-clip)">
+          <rect x="14" y="5" width="54" height="58" fill="#FAF6F2" />
+          <path d="M16 5 H68 V58 L58 58 C61 48 61.5 37.5 60.2 30.8 C58.6 28.2 54.6 27.8 50.4 28.0 C46.8 28.2 45.6 25.4 44.2 25.2 C42.4 25.0 40.4 27.0 36.6 26.4 C32.6 25.8 29.4 24.2 26.2 25.8 C22.5 27.6 19.2 30.2 16 31.5 Z" fill="#EFAA75" />
+        </g>
+
+        <path d="M30.0 16.4 C28.6 13.6 30.2 10.2 33.2 10.2 C35.6 10.2 37.0 12.2 36.6 14.4 C35.0 14.8 32.4 16.0 30.0 16.4 Z" fill="#DFC4BA" stroke="#A6897D" stroke-width="0.6" />
+        <path d="M55.2 15.2 C56.2 13.0 58.6 12.6 60.4 14.4 C61.8 15.8 61.4 18.6 59.6 19.6 C58.2 18.0 56.6 16.4 55.2 15.2 Z" fill="#DFC4BA" stroke="#A6897D" stroke-width="0.6" />
+
+        <path d="M19.8 54.5 C17.5 47.8 17.4 40.4 19.8 33.8 C21.4 29.4 24.2 26.4 26.0 23.8 C25.8 21.6 26.4 19.8 27.6 18.4 C25.2 13.8 27.6 7.8 33.0 7.6 C36.6 7.5 39.2 9.8 39.8 12.2 C43.4 10.6 48.8 11.0 52.4 13.4 C54.6 10.6 59.0 10.0 62.0 12.6 C64.6 14.9 64.4 19.2 61.8 21.8 C63.6 25.0 63.4 28.4 62.6 31.2 C64.4 35.6 64.6 42.2 63.2 48.2 C62.0 53.2 60.0 57.0 58.2 59.2" stroke="#2F2822" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+
+        <ellipse cx="36.2" cy="25.9" rx="3.2" ry="1.8" fill="#F3A9A0" transform="rotate(6 36.2 25.9)" />
+        <ellipse cx="52.0" cy="27.5" rx="3.2" ry="1.8" fill="#F3A9A0" transform="rotate(6 52.0 27.5)" />
+
+        <g class="h-eyes">
+          <ellipse cx="39.5" cy="22.0" rx="2.5" ry="2.7" fill="#181615" />
+          <circle cx="40.4" cy="21.2" r="0.95" fill="#FFFFFF" />
+          <circle cx="38.7" cy="23.1" r="0.4" fill="#FFFFFF" opacity="0.65" />
+          <ellipse cx="49.5" cy="23.2" rx="2.5" ry="2.7" fill="#181615" />
+          <circle cx="48.8" cy="22.4" r="0.95" fill="#FFFFFF" />
+          <circle cx="50.3" cy="24.2" r="0.4" fill="#FFFFFF" opacity="0.65" />
+        </g>
+
+        <path d="M43.1 24.3 C43.1 23.7 45.3 23.8 45.3 24.5 C45.3 25.2 44.5 25.9 44.2 25.9 C43.8 25.9 43.1 25.0 43.1 24.3 Z" fill="#2F2822" />
+        <path d="M44.2 25.8 V26.9" stroke="#2F2822" stroke-width="0.85" stroke-linecap="round" />
+
+        <g class="h-bag">
+          <path d="M39.4 30.8 C40.8 25.8 46.7 26.5 46.6 32.6" stroke="url(#ha-bag-handle)" stroke-width="1.8" stroke-linecap="round" fill="none" />
+          <path d="M35.2 29.0 L50.5 33.3 L44.4 50.6 L28.2 46.8 Z" fill="url(#ha-bag-grad)" />
+          <path d="M31.0 45.0 H43.4" stroke="#FFFFFF" stroke-width="1.3" stroke-dasharray="1.6 1.0" stroke-linecap="round" opacity="0.85" />
+          <path d="M30.5 33.0 C33.4 32.3 35.6 34.0 35.2 36.2 C34.8 38.4 32.0 38.6 30.0 37.0 C29.0 36.0 29.2 33.6 30.5 33.0 Z" fill="#E1C5BA" stroke="#B09386" stroke-width="0.55" />
+          <path d="M52.8 36.4 C49.9 35.5 47.6 37.0 47.9 39.2 C48.2 41.3 50.9 41.7 53.0 40.1 C54.1 39.1 54.0 37.0 52.8 36.4 Z" fill="#E1C5BA" stroke="#B09386" stroke-width="0.55" />
+        </g>
+      </g>
+
+      <g stroke="#333333" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M11.6 48.2 L11.6 42.2 L68.4 42.2 L71.6 31.2 L82.4 25.0" />
+        <path d="M68.4 42.2 L61.6 68.4 H56.6" />
+        <path d="M61.6 68.4 C65.4 68.4 66.2 71.2 66.2 74.6 C66.2 77.3 64.9 78.4 62.2 78.4 H12.8" />
+      </g>
+
+      <path d="M7.2 47.2 H60.6 C61.6 47.2 62.1 48.0 61.8 49.0 L55.4 72.8 C55.1 73.7 54.4 74.2 53.5 74.2 H14.5 C13.6 74.2 12.9 73.7 12.6 72.8 L6.2 49.0 C5.9 48.0 6.4 47.2 7.2 47.2 Z" fill="#FBA904" />
+    </g>
+
+    <!-- Ruedas girando en sentido antihorario -->
+    <g>
+      <circle cx="24.5" cy="89.4" r="6.7" stroke="#333333" stroke-width="3.2" fill="none" />
+      <g class="h-wheel-l">
+        <circle cx="18.8" cy="90.0" r="7.7" fill="#FBA904" />
+        <path d="M18.8 84.8 A5.2 5.2 0 0 1 23.6 88.0" stroke="#FFF4D1" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+      </g>
+
+      <circle cx="58.0" cy="89.4" r="6.7" stroke="#333333" stroke-width="3.2" fill="none" />
+      <g class="h-wheel-r">
+        <circle cx="52.3" cy="90.0" r="7.7" fill="#FBA904" />
+        <path d="M52.3 84.8 A5.2 5.2 0 0 1 57.1 88.0" stroke="#FFF4D1" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+      </g>
+    </g>
+  </g>
+
+  <!-- Wordmark HAMSCO con pulso progresivo -->
+  <g fill="#494842">
+    <path class="h-letter h-l1" d="M89.0 34.0 H96.5 V47.4 H109.5 V34.0 H117.0 V68.0 H109.5 V54.4 H96.5 V68.0 H89.0 Z" />
+    <path class="h-letter h-l2" fill-rule="evenodd" d="M133.8 34.0 H141.2 L155.0 68.0 H147.0 L144.0 60.4 H131.0 L128.0 68.0 H120.0 Z M141.6 54.0 L137.5 43.0 L133.4 54.0 Z" />
+    <path class="h-letter h-l3" d="M158.0 34.0 H166.1 L175.0 48.6 L183.9 34.0 H192.0 V68.0 H184.6 V45.8 L175.0 60.4 H174.8 L165.4 45.8 V68.0 H158.0 Z" />
+    <path class="h-letter h-l4" d="M210.4 68.6 C204.2 68.6 199.4 66.5 195.8 62.6 L200.2 57.3 C203.2 60.1 206.5 61.7 210.6 61.7 C213.8 61.7 215.7 60.4 215.7 58.3 C215.7 56.3 214.4 55.2 208.8 53.8 C201.8 52.0 197.2 49.9 197.2 43.3 C197.2 37.3 202.0 33.4 209.2 33.4 C214.4 33.4 218.6 35.0 221.9 37.8 L217.9 43.4 C215.0 41.3 212.1 40.1 209.1 40.1 C206.2 40.1 204.6 41.3 204.6 42.9 C204.6 45.1 206.2 46.0 212.0 47.4 C219.1 49.2 223.1 51.7 223.1 57.6 C223.1 64.2 218.0 68.6 210.4 68.6 Z" />
+    <path class="h-letter h-l5" d="M242.4 68.6 C232.1 68.6 224.8 61.0 224.8 51.0 C224.8 41.0 232.1 33.4 242.6 33.4 C248.8 33.4 252.8 35.6 255.8 38.8 L250.9 44.3 C248.5 41.9 246.0 40.4 242.5 40.4 C236.6 40.4 232.5 45.1 232.5 51.0 C232.5 56.9 236.6 61.6 242.5 61.6 C246.2 61.6 248.7 60.0 251.2 57.6 L256.0 62.5 C252.6 66.2 248.6 68.6 242.4 68.6 Z" />
+    <path class="h-letter h-l6" fill-rule="evenodd" d="M274.5 68.6 C264.1 68.6 256.5 61.0 256.5 51.0 C256.5 41.0 264.2 33.4 274.6 33.4 C285.0 33.4 292.6 41.0 292.6 51.0 C292.6 61.0 284.9 68.6 274.5 68.6 Z M274.6 61.6 C280.6 61.6 284.8 56.9 284.8 51.0 C284.8 45.1 280.6 40.4 274.5 40.4 C268.5 40.4 264.3 45.1 264.3 51.0 C264.3 56.9 268.5 61.6 274.6 61.6 Z" />
+  </g>
+</svg>
