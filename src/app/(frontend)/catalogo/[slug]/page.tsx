@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   ArrowLeft,
-  Boxes,
   CheckCircle2,
   MessageCircle,
   PackageCheck,
@@ -21,7 +20,10 @@ import {
   formatMxn,
   formatPiecesRange,
   getBadgeToneClasses,
+  getOriginFallbackImage,
+  isReferencePalletImage,
 } from '@/lib/format'
+import { getModalityIllustration, MASCOT_ILLUSTRATIONS } from '@/lib/mascot-illustrations'
 import {
   getCatalogOptions,
   getCategories,
@@ -78,6 +80,15 @@ export default async function LotDetailPage({
   })
 
   const relatedLots = allLots.filter((item) => item.slug !== lot.slug).slice(0, 3)
+  const rawCoverSrc = lot.coverImage?.url || getOriginFallbackImage(lot.origin.slug)
+  const useMascotCover =
+    isReferencePalletImage(rawCoverSrc) &&
+    (lot.modality.slug === 'menudeo' || lot.modality.slug === 'institucional')
+  const coverMascot = useMascotCover ? getModalityIllustration(lot.modality.slug) : null
+  const finalCoverSrc = coverMascot ? coverMascot.url : rawCoverSrc
+  const finalCoverAlt = coverMascot
+    ? `${lot.title} — ${coverMascot.alt}`
+    : lot.coverImage?.alt || `${lot.title} — ${lot.origin.label}`
 
   return (
     <>
@@ -110,26 +121,16 @@ export default async function LotDetailPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Galería */}
             <div className="lg:col-span-6 space-y-4">
-              <div className="hamsco-card overflow-hidden aspect-[4/3] bg-white">
-                {lot.coverImage ? (
+              <div className="hamsco-card-static p-3 bg-white">
+                <div className="rounded-[12px] overflow-hidden border border-[var(--hamsco-sand)]/80 aspect-[4/3] bg-[var(--hamsco-surface-warm)]">
                   <img
-                    src={lot.coverImage.url}
-                    alt={lot.coverImage.alt}
+                    src={finalCoverSrc}
+                    alt={finalCoverAlt}
+                    width={960}
+                    height={720}
                     className="w-full h-full object-cover"
                   />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#FFFDF9] to-[#FCD478]/25">
-                    <div className="w-16 h-16 rounded-2xl bg-[var(--hamsco-amber-soft)] text-[var(--hamsco-amber-deep)] flex items-center justify-center mb-4">
-                      <Boxes className="w-8 h-8" />
-                    </div>
-                    <p className="font-display text-lg text-[var(--hamsco-ink-strong)]">
-                      {lot.origin.label}
-                    </p>
-                    <p className="text-sm text-[var(--hamsco-ink-muted)] mt-1 max-w-xs">
-                      Solicita fotos y video actual de la tarima emplayada lista en almacén por WhatsApp.
-                    </p>
-                  </div>
-                )}
+                </div>
               </div>
 
               {lot.gallery.length > 0 ? (
@@ -270,19 +271,36 @@ export default async function LotDetailPage({
 
       {/* Cotizador específico para este lote */}
       <section id="cotizar-lote" className="hamsco-section">
-        <div className="hamsco-container max-w-3xl space-y-5">
-          <div className="text-center space-y-2">
-            <span className="hamsco-badge">Cotización personalizada</span>
-            <h2>Cotiza “{lot.title}” hasta tu código postal</h2>
+        <div className="hamsco-container max-w-5xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-4">
+              <h2>Cotiza “{lot.title}” hasta tu CP</h2>
+              <p className="text-sm text-[var(--hamsco-ink-muted)]">
+                Calculamos flete exacto a tu código postal y confirmamos existencias vigentes.
+              </p>
+              <div className="hamsco-card-static overflow-hidden aspect-[4/3] bg-[var(--hamsco-surface-warm)]">
+                <img
+                  src={MASCOT_ILLUSTRATIONS.envios.url}
+                  alt={MASCOT_ILLUSTRATIONS.envios.alt}
+                  width={MASCOT_ILLUSTRATIONS.envios.width}
+                  height={MASCOT_ILLUSTRATIONS.envios.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+            <div className="lg:col-span-7">
+              <QuoteForm
+                categories={categories}
+                modalities={modalities}
+                budgetRanges={budgetRanges}
+                whatsappNumber={settings.whatsappNumber}
+                defaultLotReference={`${lot.title}${lot.sku ? ` (${lot.sku})` : ''}`}
+                defaultCategory={lot.category.name}
+              />
+            </div>
           </div>
-          <QuoteForm
-            categories={categories}
-            modalities={modalities}
-            budgetRanges={budgetRanges}
-            whatsappNumber={settings.whatsappNumber}
-            defaultLotReference={`${lot.title}${lot.sku ? ` (${lot.sku})` : ''}`}
-            defaultCategory={lot.category.name}
-          />
         </div>
       </section>
 
@@ -291,7 +309,7 @@ export default async function LotDetailPage({
         <section className="hamsco-section hamsco-section-warm border-t border-[var(--hamsco-sand)]">
           <div className="hamsco-container space-y-8">
             <h2>Otros lotes disponibles</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {relatedLots.map((item) => (
                 <LotCard key={item.id} lot={item} whatsappNumber={settings.whatsappNumber} />
               ))}
