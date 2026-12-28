@@ -12,6 +12,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { en } from '@payloadcms/translations/languages/en'
 import { es } from '@payloadcms/translations/languages/es'
+import { mediaPreview } from '@seshuk/payload-plugin-media-preview'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
@@ -179,6 +180,11 @@ export default buildConfig({
           enabled: { find: true, update: true },
           description: 'Configuración global del sitio (WhatsApp, teléfonos, dirección, redes).',
         },
+      },
+    }),
+    mediaPreview({
+      collections: {
+        multimedia: true,
       },
     }),
     nestedDocsPlugin({
