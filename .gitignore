@@ -31,3 +31,4 @@ next-env.d.ts
 # payload media uploads (local dev)
 /media
 .vercel
+.impeccable/config.local.json
