@@ -8,8 +8,8 @@ import {
   FALLBACK_HOME_PAGE,
   FALLBACK_LEGAL_PAGES,
   FALLBACK_LOTS,
+  FALLBACK_SERVICE_PAGES,
   FALLBACK_SITE_SETTINGS,
-  FALLBACK_TESTIMONIALS,
   getFallbackOption,
   type BreadcrumbItem,
   type CategoryItem,
@@ -20,6 +20,7 @@ import {
   type LotItem,
   type MediaItem,
   type PageBlockItem,
+  type PortadaElementBlock,
   type SeoMeta,
   type SiteSettingsData,
   type TestimonialItem,
@@ -184,20 +185,74 @@ function mapLot(doc: Record<string, unknown>): LotItem {
 }
 
 function mapCmsPage(doc: Record<string, unknown>): CmsPageItem {
-  const rawPortada =
-    doc.portada && typeof doc.portada === 'object'
-      ? (doc.portada as Record<string, unknown>)
-      : null
-  const rawBloques = Array.isArray(doc.bloques) ? doc.bloques : []
+  const rawSecciones = Array.isArray(doc.secciones) ? doc.secciones : []
 
-  const bloques: PageBlockItem[] = rawBloques
+  const secciones: PageBlockItem[] = rawSecciones
     .map((b): PageBlockItem | null => {
       if (!b || typeof b !== 'object') return null
       const block = b as Record<string, unknown>
       switch (block.blockType) {
+        case 'portada': {
+          const rawElementos = Array.isArray(block.elementosPortada) ? block.elementosPortada : []
+          const elementosPortada: PortadaElementBlock[] = rawElementos
+            .map((item): PortadaElementBlock | null => {
+              if (!item || typeof item !== 'object') return null
+              const row = item as Record<string, unknown>
+              switch (row.blockType) {
+                case 'destacado': {
+                  const texto = typeof row.texto === 'string' ? row.texto.trim() : ''
+                  return texto ? { blockType: 'destacado', texto } : null
+                }
+                case 'accesoRapido': {
+                  const etiqueta = typeof row.etiqueta === 'string' ? row.etiqueta.trim() : ''
+                  const url = typeof row.url === 'string' ? row.url.trim() : ''
+                  return etiqueta && url ? { blockType: 'accesoRapido', etiqueta, url } : null
+                }
+                case 'indicadorScroll': {
+                  const texto = typeof row.texto === 'string' ? row.texto.trim() : ''
+                  return texto ? { blockType: 'indicadorScroll', texto } : null
+                }
+                case 'pieImagen': {
+                  const textoIzquierda =
+                    typeof row.textoIzquierda === 'string' ? row.textoIzquierda.trim() : ''
+                  const textoDerecha =
+                    typeof row.textoDerecha === 'string' && row.textoDerecha.trim()
+                      ? row.textoDerecha.trim()
+                      : null
+                  return textoIzquierda
+                    ? { blockType: 'pieImagen', textoIzquierda, textoDerecha }
+                    : null
+                }
+                default:
+                  return null
+              }
+            })
+            .filter((x): x is PortadaElementBlock => x !== null)
+
+          return {
+            blockType: 'portada',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
+            encabezado: String(block.encabezado ?? ''),
+            subtitulo: typeof block.subtitulo === 'string' ? block.subtitulo : null,
+            botonPrimarioTexto:
+              typeof block.botonPrimarioTexto === 'string' ? block.botonPrimarioTexto : null,
+            botonPrimarioUrl:
+              typeof block.botonPrimarioUrl === 'string' ? block.botonPrimarioUrl : null,
+            botonSecundarioTexto:
+              typeof block.botonSecundarioTexto === 'string' ? block.botonSecundarioTexto : null,
+            botonSecundarioUrl:
+              typeof block.botonSecundarioUrl === 'string' ? block.botonSecundarioUrl : null,
+            mensajeWhatsapp:
+              typeof block.mensajeWhatsapp === 'string' ? block.mensajeWhatsapp : null,
+            imagen: toMediaItem(block.imagen),
+            elementosPortada,
+          }
+        }
         case 'contenido':
           return {
             blockType: 'contenido',
+            encabezado: typeof block.encabezado === 'string' ? block.encabezado : null,
+            estilo: block.estilo === 'aviso' ? 'aviso' : 'normal',
             cuerpo: block.cuerpo ?? null,
           }
         case 'metricas':
@@ -213,18 +268,28 @@ function mapCmsPage(doc: Record<string, unknown>): CmsPageItem {
         case 'pilares':
           return {
             blockType: 'pilares',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
             encabezado: typeof block.encabezado === 'string' ? block.encabezado : null,
+            subtitulo: typeof block.subtitulo === 'string' ? block.subtitulo : null,
             elementos: Array.isArray(block.elementos)
-              ? block.elementos.map((el) => ({
-                  titulo: String((el as Record<string, unknown>).titulo ?? ''),
-                  descripcion: String((el as Record<string, unknown>).descripcion ?? ''),
-                }))
+              ? block.elementos.map((el) => {
+                  const row = el as Record<string, unknown>
+                  return {
+                    etiqueta: typeof row.etiqueta === 'string' ? row.etiqueta : null,
+                    titulo: String(row.titulo ?? ''),
+                    descripcion: String(row.descripcion ?? ''),
+                    enlaceTexto: typeof row.enlaceTexto === 'string' ? row.enlaceTexto : null,
+                    enlaceUrl: typeof row.enlaceUrl === 'string' ? row.enlaceUrl : null,
+                  }
+                })
               : [],
           }
         case 'pasos':
           return {
             blockType: 'pasos',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
             encabezado: typeof block.encabezado === 'string' ? block.encabezado : null,
+            subtitulo: typeof block.subtitulo === 'string' ? block.subtitulo : null,
             elementos: Array.isArray(block.elementos)
               ? block.elementos.map((el) => ({
                   numero:
@@ -236,6 +301,41 @@ function mapCmsPage(doc: Record<string, unknown>): CmsPageItem {
                 }))
               : [],
           }
+        case 'lotesDestacados':
+          return {
+            blockType: 'lotesDestacados',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
+            encabezado: String(block.encabezado ?? ''),
+            subtitulo: typeof block.subtitulo === 'string' ? block.subtitulo : null,
+            soloDestacados: block.soloDestacados !== false,
+            limite: typeof block.limite === 'number' ? block.limite : 6,
+          }
+        case 'testimonios':
+          return {
+            blockType: 'testimonios',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
+            encabezado: String(block.encabezado ?? ''),
+            limite: typeof block.limite === 'number' ? block.limite : 3,
+          }
+        case 'preguntasFrecuentes':
+          return {
+            blockType: 'preguntasFrecuentes',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
+            encabezado: String(block.encabezado ?? ''),
+            tema: typeof block.tema === 'string' ? block.tema : 'todos',
+            limite: typeof block.limite === 'number' ? block.limite : 6,
+            elementosPersonalizados: Array.isArray(block.elementosPersonalizados)
+              ? block.elementosPersonalizados
+                  .map((item) => {
+                    const row = item as Record<string, unknown>
+                    const pregunta = String(row.pregunta ?? '').trim()
+                    const respuesta = String(row.respuesta ?? '').trim()
+                    if (!pregunta || !respuesta) return null
+                    return { pregunta, respuesta }
+                  })
+                  .filter((x): x is { pregunta: string; respuesta: string } => x !== null)
+              : undefined,
+          }
         case 'llamadoAccion':
           return {
             blockType: 'llamadoAccion',
@@ -243,11 +343,18 @@ function mapCmsPage(doc: Record<string, unknown>): CmsPageItem {
             descripcion: typeof block.descripcion === 'string' ? block.descripcion : null,
             botonTexto: typeof block.botonTexto === 'string' ? block.botonTexto : null,
             botonUrl: typeof block.botonUrl === 'string' ? block.botonUrl : null,
+            botonSecundarioTexto:
+              typeof block.botonSecundarioTexto === 'string' ? block.botonSecundarioTexto : null,
+            botonSecundarioUrl:
+              typeof block.botonSecundarioUrl === 'string' ? block.botonSecundarioUrl : null,
+            mensajeWhatsapp:
+              typeof block.mensajeWhatsapp === 'string' ? block.mensajeWhatsapp : null,
             tema: block.tema === 'claro' ? 'claro' : 'marino',
           }
         case 'formulario':
           return {
             blockType: 'formulario',
+            etiqueta: typeof block.etiqueta === 'string' ? block.etiqueta : null,
             encabezado: typeof block.encabezado === 'string' ? block.encabezado : null,
             introduccion: typeof block.introduccion === 'string' ? block.introduccion : null,
             formulario: block.formulario ?? null,
@@ -262,31 +369,16 @@ function mapCmsPage(doc: Record<string, unknown>): CmsPageItem {
     id: doc.id as string | number,
     title: String(doc.titulo ?? ''),
     slug: String(doc.slug ?? ''),
-    tipo: doc.tipo === 'legal' ? 'legal' : 'general',
+    tipo:
+      doc.tipo === 'inicio' ||
+      doc.tipo === 'nosotros' ||
+      doc.tipo === 'servicios' ||
+      doc.tipo === 'contacto' ||
+      doc.tipo === 'legal'
+        ? doc.tipo
+        : 'inicio',
     summary: typeof doc.resumen === 'string' ? doc.resumen : null,
-    portada: rawPortada
-      ? {
-          etiqueta: typeof rawPortada.etiqueta === 'string' ? rawPortada.etiqueta : null,
-          encabezado: typeof rawPortada.encabezado === 'string' ? rawPortada.encabezado : null,
-          subtitulo: typeof rawPortada.subtitulo === 'string' ? rawPortada.subtitulo : null,
-          botonPrimarioTexto:
-            typeof rawPortada.botonPrimarioTexto === 'string'
-              ? rawPortada.botonPrimarioTexto
-              : null,
-          botonPrimarioUrl:
-            typeof rawPortada.botonPrimarioUrl === 'string' ? rawPortada.botonPrimarioUrl : null,
-          botonSecundarioTexto:
-            typeof rawPortada.botonSecundarioTexto === 'string'
-              ? rawPortada.botonSecundarioTexto
-              : null,
-          botonSecundarioUrl:
-            typeof rawPortada.botonSecundarioUrl === 'string'
-              ? rawPortada.botonSecundarioUrl
-              : null,
-          imagen: toMediaItem(rawPortada.imagen),
-        }
-      : null,
-    bloques,
+    secciones,
     mostrarEnMenu: Boolean(doc.mostrarEnMenu),
     mostrarEnPie: Boolean(doc.mostrarEnPie),
     orden: typeof doc.orden === 'number' ? doc.orden : 0,
@@ -344,7 +436,10 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
 
     const logoLight = toMediaItem(doc.logoClaro)
     const logoNegative = toMediaItem(doc.logoNegativo)
-    const rawSocial = Array.isArray(doc.redesSociales) ? doc.redesSociales : []
+    const rawSocial: unknown[] | null = Array.isArray(doc.redesSociales)
+      ? doc.redesSociales
+      : null
+    const rawGtag = typeof doc.gtagId === 'string' ? doc.gtagId.trim() : ''
 
     return {
       brandName: String(doc.nombreMarca || FALLBACK_SITE_SETTINGS.brandName),
@@ -360,13 +455,18 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
       email: String(doc.correo || FALLBACK_SITE_SETTINGS.email),
       warehouseAddress: String(doc.direccionAlmacen || FALLBACK_SITE_SETTINGS.warehouseAddress),
       businessHours: String(doc.horarioAtencion || FALLBACK_SITE_SETTINGS.businessHours),
+      gtagId: rawGtag || null,
       socialLinks:
-        rawSocial.length > 0
+        rawSocial !== null
           ? rawSocial.map((s) => {
               const row = s as Record<string, unknown>
               const plat = toSelectOption(row.plataforma, 'social-platform', 'instagram')
+              const customLabel =
+                typeof row.etiqueta === 'string' && row.etiqueta.trim()
+                  ? row.etiqueta.trim()
+                  : null
               return {
-                platform: plat.label,
+                platform: customLabel || plat.label,
                 platformSlug: plat.slug,
                 url: String(row.url ?? '#'),
               }
@@ -396,30 +496,33 @@ export async function getHomePageData(): Promise<HomePageData> {
     if (!res.docs.length) return FALLBACK_HOME_PAGE
     const page = mapCmsPage(res.docs[0] as unknown as Record<string, unknown>)
 
-    const metricsBlock = page.bloques.find(
+    const portadaBlock = page.secciones.find(
+      (b): b is Extract<PageBlockItem, { blockType: 'portada' }> => b.blockType === 'portada',
+    )
+    const metricsBlock = page.secciones.find(
       (b): b is Extract<PageBlockItem, { blockType: 'metricas' }> => b.blockType === 'metricas',
     )
-    const pillarsBlock = page.bloques.find(
+    const pillarsBlock = page.secciones.find(
       (b): b is Extract<PageBlockItem, { blockType: 'pilares' }> => b.blockType === 'pilares',
     )
-    const stepsBlock = page.bloques.find(
+    const stepsBlock = page.secciones.find(
       (b): b is Extract<PageBlockItem, { blockType: 'pasos' }> => b.blockType === 'pasos',
     )
-    const ctaBlock = page.bloques.find(
+    const ctaBlock = page.secciones.find(
       (b): b is Extract<PageBlockItem, { blockType: 'llamadoAccion' }> =>
         b.blockType === 'llamadoAccion',
     )
 
     return {
       hero: {
-        badge: page.portada?.etiqueta || FALLBACK_HOME_PAGE.hero.badge,
-        title: page.portada?.encabezado || page.title || FALLBACK_HOME_PAGE.hero.title,
-        subtitle: page.portada?.subtitulo || page.summary || FALLBACK_HOME_PAGE.hero.subtitle,
+        badge: portadaBlock?.etiqueta || FALLBACK_HOME_PAGE.hero.badge,
+        title: portadaBlock?.encabezado || page.title || FALLBACK_HOME_PAGE.hero.title,
+        subtitle: portadaBlock?.subtitulo || page.summary || FALLBACK_HOME_PAGE.hero.subtitle,
         primaryCtaLabel:
-          page.portada?.botonPrimarioTexto || FALLBACK_HOME_PAGE.hero.primaryCtaLabel,
+          portadaBlock?.botonPrimarioTexto || FALLBACK_HOME_PAGE.hero.primaryCtaLabel,
         secondaryCtaLabel:
-          page.portada?.botonSecundarioTexto || FALLBACK_HOME_PAGE.hero.secondaryCtaLabel,
-        heroImage: page.portada?.imagen ?? null,
+          portadaBlock?.botonSecundarioTexto || FALLBACK_HOME_PAGE.hero.secondaryCtaLabel,
+        heroImage: portadaBlock?.imagen ?? null,
       },
       metrics:
         metricsBlock && metricsBlock.elementos.length > 0
@@ -461,13 +564,65 @@ export async function getPageBySlug(slug: string): Promise<CmsPageItem | null> {
       limit: 1,
       where: {
         slug: { equals: slug },
-        tipo: { equals: 'general' },
+        tipo: { not_equals: 'legal' },
       },
     })
     if (!res.docs.length) return null
     return mapCmsPage(res.docs[0] as unknown as Record<string, unknown>)
   } catch {
     return null
+  }
+}
+
+export async function getServicePageBySlug(slug: string): Promise<CmsPageItem | null> {
+  const fallback = FALLBACK_SERVICE_PAGES[slug] ?? null
+  const payload = await getPayloadClient()
+  if (!payload) return fallback
+
+  try {
+    const res = await payload.find({
+      collection: 'paginas',
+      overrideAccess: false,
+      depth: 2,
+      limit: 1,
+      where: {
+        slug: { equals: slug },
+        tipo: { equals: 'servicios' },
+      },
+    })
+    if (res.docs.length > 0) {
+      return mapCmsPage(res.docs[0] as unknown as Record<string, unknown>)
+    }
+    return fallback
+  } catch {
+    return fallback
+  }
+}
+
+export async function getServicePages(): Promise<CmsPageItem[]> {
+  const fallbackList = Object.values(FALLBACK_SERVICE_PAGES).sort(
+    (a, b) => (a.orden ?? 0) - (b.orden ?? 0),
+  )
+  const payload = await getPayloadClient()
+  if (!payload) return fallbackList
+
+  try {
+    const res = await payload.find({
+      collection: 'paginas',
+      overrideAccess: false,
+      depth: 1,
+      sort: 'orden',
+      limit: 20,
+      where: {
+        tipo: { equals: 'servicios' },
+      },
+    })
+    if (res.docs.length > 0) {
+      return res.docs.map((doc) => mapCmsPage(doc as unknown as Record<string, unknown>))
+    }
+    return fallbackList
+  } catch {
+    return fallbackList
   }
 }
 
@@ -550,7 +705,7 @@ export async function getLotBySlug(slug: string): Promise<LotItem | null> {
 
 export async function getTestimonials(): Promise<TestimonialItem[]> {
   const payload = await getPayloadClient()
-  if (!payload) return FALLBACK_TESTIMONIALS
+  if (!payload) return []
 
   try {
     const res = await payload.find({
@@ -559,7 +714,7 @@ export async function getTestimonials(): Promise<TestimonialItem[]> {
       depth: 2,
       limit: 12,
     })
-    if (!res.docs.length) return FALLBACK_TESTIMONIALS
+    if (!res.docs.length) return []
     return res.docs.map((doc) => {
       const d = doc as unknown as Record<string, unknown>
       const buyer = toSelectOption(d.tipoComprador, 'buyer-type', 'revendedor')
@@ -576,7 +731,7 @@ export async function getTestimonials(): Promise<TestimonialItem[]> {
       }
     })
   } catch {
-    return FALLBACK_TESTIMONIALS
+    return []
   }
 }
 
@@ -624,7 +779,7 @@ export async function getLegalPageBySlug(slug: string): Promise<LegalPageItem | 
     })
     if (res.docs.length > 0) {
       const page = mapCmsPage(res.docs[0] as unknown as Record<string, unknown>)
-      const contentBlock = page.bloques.find(
+      const contentBlock = page.secciones.find(
         (b): b is Extract<PageBlockItem, { blockType: 'contenido' }> => b.blockType === 'contenido',
       )
       return {
@@ -663,6 +818,7 @@ function buildSearchHref(collection: string, slug: string, tipo?: string): strin
     case 'paginas':
       if (!slug || slug === 'inicio') return '/'
       if (tipo === 'legal') return `/legal/${slug}`
+      if (tipo === 'servicios' && slug !== 'servicios') return `/servicios/${slug}`
       return `/${slug}`
     default:
       return '/'
@@ -759,6 +915,17 @@ export async function searchSite(query: string): Promise<SearchResultItem[]> {
         summary: faq.answer,
         collection: 'preguntas-frecuentes',
         href: '/preguntas-frecuentes',
+      })
+    }
+  }
+  for (const service of Object.values(FALLBACK_SERVICE_PAGES)) {
+    if (`${service.title} ${service.summary ?? ''}`.toLowerCase().includes(lower)) {
+      results.push({
+        id: service.id,
+        title: service.title,
+        summary: service.summary ?? '',
+        collection: 'paginas',
+        href: service.slug === 'servicios' ? '/servicios' : `/servicios/${service.slug}`,
       })
     }
   }

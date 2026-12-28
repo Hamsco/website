@@ -9,6 +9,7 @@ import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { en } from '@payloadcms/translations/languages/en'
 import { es } from '@payloadcms/translations/languages/es'
 import { buildConfig } from 'payload'
@@ -24,12 +25,24 @@ import { PreguntasFrecuentes } from './collections/PreguntasFrecuentes'
 import { Testimonios } from './collections/Testimonios'
 import { Usuarios } from './collections/Usuarios'
 import { ConfiguracionSitio } from './globals/ConfiguracionSitio'
+import {
+  buildR2PublicFileUrl,
+  getAllowedOrigins,
+  getDatabaseUri,
+  getR2Config,
+  getSiteUrl,
+} from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://hamsco.mx').replace(/\/$/, '')
+const siteUrl = getSiteUrl()
+const allowedOrigins = getAllowedOrigins()
+const databaseUri = getDatabaseUri()
+const r2Config = getR2Config()
 
 export default buildConfig({
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
   admin: {
     user: Usuarios.slug,
     importMap: {
@@ -57,7 +70,7 @@ export default buildConfig({
   globals: [ConfiguracionSitio],
   plugins: [
     formBuilderPlugin({
-      defaultToEmail: 'ventas@hamsco.mx',
+      defaultToEmail: 'ventas@hamsco.com.mx',
       fields: {
         text: true,
         textarea: true,
@@ -278,19 +291,27 @@ export default buildConfig({
         return titulo ? `${titulo} | HAMSCO® México` : 'HAMSCO® — Hamsco Store México'
       },
       generateDescription: ({ doc }) => {
-        const d = doc as { resumen?: string; portada?: { subtitulo?: string } }
+        const d = doc as {
+          resumen?: string
+          secciones?: Array<{ blockType?: string; subtitulo?: string }>
+        }
+        const portada = d?.secciones?.find((s) => s.blockType === 'portada')
         return (
           d?.resumen ||
-          d?.portada?.subtitulo ||
+          portada?.subtitulo ||
           'Compra pallets y lotes con fotos reales y envíos a todo México en Hamsco Store México.'
         )
       },
       generateImage: ({ doc }) => {
         const d = doc as {
           imagenPortada?: number | string | { id: number | string }
-          portada?: { imagen?: number | string | { id: number | string } }
+          secciones?: Array<{
+            blockType?: string
+            imagen?: number | string | { id: number | string }
+          }>
         }
-        const img = d?.imagenPortada ?? d?.portada?.imagen
+        const portada = d?.secciones?.find((s) => s.blockType === 'portada')
+        const img = d?.imagenPortada ?? portada?.imagen
         if (!img) return ''
         if (typeof img === 'object' && 'id' in img) {
           return img.id
@@ -305,9 +326,39 @@ export default buildConfig({
         if (collectionConfig?.slug === 'paginas') {
           if (slug === 'inicio') return siteUrl
           if (d?.tipo === 'legal') return `${siteUrl}/legal/${slug}`
+          if (d?.tipo === 'servicios' && slug !== 'servicios') return `${siteUrl}/servicios/${slug}`
           return `${siteUrl}/${slug}`
         }
         return `${siteUrl}/${slug}`
+      },
+    }),
+    s3Storage({
+      enabled: r2Config.enabled,
+      alwaysInsertFields: true,
+      clientUploads: true,
+      bucket: r2Config.bucket,
+      config: {
+        endpoint: r2Config.endpoint || undefined,
+        region: 'auto',
+        forcePathStyle: true,
+        requestChecksumCalculation: 'WHEN_REQUIRED',
+        responseChecksumValidation: 'WHEN_REQUIRED',
+        credentials: {
+          accessKeyId: r2Config.accessKeyId,
+          secretAccessKey: r2Config.secretAccessKey,
+        },
+      },
+      collections: {
+        multimedia: {
+          ...(r2Config.prefix ? { prefix: r2Config.prefix } : {}),
+          ...(r2Config.publicUrl
+            ? {
+                disablePayloadAccessControl: true,
+                generateFileURL: ({ filename: fileName, prefix }) =>
+                  buildR2PublicFileUrl(r2Config.publicUrl!, fileName, prefix),
+              }
+            : {}),
+        },
       },
     }),
   ],
@@ -318,7 +369,8 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI || '',
+      connectionString: databaseUri,
+      max: process.env.VERCEL ? 5 : 10,
     },
   }),
   sharp,

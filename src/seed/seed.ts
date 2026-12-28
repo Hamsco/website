@@ -8,8 +8,10 @@ import {
   FALLBACK_HOME_PAGE,
   FALLBACK_LEGAL_PAGES,
   FALLBACK_LOTS,
+  FALLBACK_SERVICE_PAGES,
   FALLBACK_SITE_SETTINGS,
   FALLBACK_TESTIMONIALS,
+  type PageBlockItem,
 } from '../lib/fallback-data'
 import config from '../payload.config'
 
@@ -40,6 +42,82 @@ function toLexicalParagraphs(lines: string[]) {
         ],
       })),
     },
+  }
+}
+
+function mapServiceBlockForPayload(block: PageBlockItem) {
+  switch (block.blockType) {
+    case 'portada':
+      return {
+        blockType: 'portada' as const,
+        etiqueta: block.etiqueta ?? undefined,
+        encabezado: block.encabezado,
+        subtitulo: block.subtitulo ?? undefined,
+        botonPrimarioTexto: block.botonPrimarioTexto ?? undefined,
+        botonPrimarioUrl: block.botonPrimarioUrl ?? undefined,
+        botonSecundarioTexto: block.botonSecundarioTexto ?? undefined,
+        botonSecundarioUrl: block.botonSecundarioUrl ?? undefined,
+        mensajeWhatsapp: block.mensajeWhatsapp ?? undefined,
+      }
+    case 'contenido':
+      return {
+        blockType: 'contenido' as const,
+        encabezado: block.encabezado ?? undefined,
+        estilo: block.estilo ?? 'normal',
+        cuerpo: block.cuerpo as never,
+      }
+    case 'pilares':
+      return {
+        blockType: 'pilares' as const,
+        etiqueta: block.etiqueta ?? undefined,
+        encabezado: block.encabezado ?? undefined,
+        subtitulo: block.subtitulo ?? undefined,
+        elementos: block.elementos.map((el) => ({
+          etiqueta: el.etiqueta ?? undefined,
+          titulo: el.titulo,
+          descripcion: el.descripcion,
+          enlaceTexto: el.enlaceTexto ?? undefined,
+          enlaceUrl: el.enlaceUrl ?? undefined,
+        })),
+      }
+    case 'pasos':
+      return {
+        blockType: 'pasos' as const,
+        etiqueta: block.etiqueta ?? undefined,
+        encabezado: block.encabezado ?? undefined,
+        subtitulo: block.subtitulo ?? undefined,
+        elementos: block.elementos.map((el) => ({
+          numero: el.numero ?? undefined,
+          titulo: el.titulo,
+          descripcion: el.descripcion,
+        })),
+      }
+    case 'preguntasFrecuentes':
+      return {
+        blockType: 'preguntasFrecuentes' as const,
+        etiqueta: block.etiqueta ?? undefined,
+        encabezado: block.encabezado,
+        tema: (block.tema as 'todos' | 'compras' | 'envios' | 'pagos' | 'garantia') || 'todos',
+        limite: block.limite ?? 6,
+        elementosPersonalizados: block.elementosPersonalizados?.map((faq) => ({
+          pregunta: faq.pregunta,
+          respuesta: faq.respuesta,
+        })),
+      }
+    case 'llamadoAccion':
+      return {
+        blockType: 'llamadoAccion' as const,
+        encabezado: block.encabezado,
+        descripcion: block.descripcion ?? undefined,
+        botonTexto: block.botonTexto ?? undefined,
+        botonUrl: block.botonUrl ?? undefined,
+        botonSecundarioTexto: block.botonSecundarioTexto ?? undefined,
+        botonSecundarioUrl: block.botonSecundarioUrl ?? undefined,
+        mensajeWhatsapp: block.mensajeWhatsapp ?? undefined,
+        tema: block.tema ?? 'marino',
+      }
+    default:
+      return null
   }
 }
 
@@ -78,20 +156,45 @@ async function seed() {
   }
 
   console.log('2/7 Sembrando configuración global del sitio...')
+  const existingGlobal = (await payload
+    .findGlobal({ slug: 'configuracion-sitio' })
+    .catch(() => null)) as Record<string, unknown> | null
+  const existingWhatsapp =
+    typeof existingGlobal?.numeroWhatsapp === 'string' && existingGlobal.numeroWhatsapp.trim()
+      ? existingGlobal.numeroWhatsapp.trim()
+      : ''
+  const existingGtagId =
+    typeof existingGlobal?.gtagId === 'string' && existingGlobal.gtagId.trim()
+      ? existingGlobal.gtagId.trim()
+      : ''
+
   await payload.updateGlobal({
     slug: 'configuracion-sitio',
     data: {
       nombreMarca: FALLBACK_SITE_SETTINGS.brandName,
       eslogan: FALLBACK_SITE_SETTINGS.tagline,
       barraAviso: FALLBACK_SITE_SETTINGS.announcementBar,
-      numeroWhatsapp: FALLBACK_SITE_SETTINGS.whatsappNumber,
+      numeroWhatsapp:
+        existingWhatsapp || FALLBACK_SITE_SETTINGS.whatsappNumber || '5215500000000',
       mensajeWhatsappDefault: FALLBACK_SITE_SETTINGS.whatsappDefaultMessage,
       telefonoVisible: FALLBACK_SITE_SETTINGS.phoneDisplay,
       correo: FALLBACK_SITE_SETTINGS.email,
       direccionAlmacen: FALLBACK_SITE_SETTINGS.warehouseAddress,
       horarioAtencion: FALLBACK_SITE_SETTINGS.businessHours,
+      gtagId: existingGtagId || process.env.NEXT_PUBLIC_GTAG_ID || FALLBACK_SITE_SETTINGS.gtagId || '',
       redesSociales: FALLBACK_SITE_SETTINGS.socialLinks.map((s) => ({
-        plataforma: s.platformSlug as 'facebook' | 'instagram' | 'tiktok' | 'youtube',
+        plataforma: s.platformSlug as
+          | 'instagram'
+          | 'facebook'
+          | 'tiktok'
+          | 'google-business'
+          | 'google-maps'
+          | 'youtube'
+          | 'whatsapp'
+          | 'linkedin'
+          | 'x'
+          | 'otra',
+        etiqueta: s.platform,
         url: s.url,
       })),
     },
@@ -126,7 +229,11 @@ async function seed() {
   for (const lot of FALLBACK_LOTS) {
     const existing = await payload.find({
       collection: 'lotes',
-      where: { slug: { equals: lot.slug } },
+      where: lot.sku
+        ? {
+            or: [{ slug: { equals: lot.slug } }, { sku: { equals: lot.sku } }],
+          }
+        : { slug: { equals: lot.slug } },
       limit: 1,
     })
     if (existing.docs.length > 0) continue
@@ -213,7 +320,7 @@ async function seed() {
     }
   }
 
-  console.log('7/7 Sembrando páginas (inicio + legales)...')
+  console.log('7/8 Sembrando páginas (inicio + legales)...')
   const existingHome = await payload.find({
     collection: 'paginas',
     where: { slug: { equals: 'inicio' } },
@@ -226,35 +333,40 @@ async function seed() {
         _status: 'published',
         titulo: 'Inicio',
         slug: 'inicio',
-        tipo: 'general',
+        tipo: 'inicio',
         resumen: FALLBACK_HOME_PAGE.hero.subtitle,
-        portada: {
-          etiqueta: FALLBACK_HOME_PAGE.hero.badge,
-          encabezado: FALLBACK_HOME_PAGE.hero.title,
-          subtitulo: FALLBACK_HOME_PAGE.hero.subtitle,
-          botonPrimarioTexto: FALLBACK_HOME_PAGE.hero.primaryCtaLabel,
-          botonPrimarioUrl: '/cotizar',
-          botonSecundarioTexto: FALLBACK_HOME_PAGE.hero.secondaryCtaLabel,
-          botonSecundarioUrl: '/catalogo',
-        },
-        bloques: [
+        secciones: [
           {
-            blockType: 'metricas',
-            elementos: FALLBACK_HOME_PAGE.metrics.map((m) => ({
-              valor: m.value,
-              etiqueta: m.label,
-            })),
+            blockType: 'portada',
+            etiqueta: FALLBACK_HOME_PAGE.hero.badge,
+            encabezado: FALLBACK_HOME_PAGE.hero.title,
+            subtitulo: FALLBACK_HOME_PAGE.hero.subtitle,
+            botonPrimarioTexto: FALLBACK_HOME_PAGE.hero.primaryCtaLabel,
+            botonPrimarioUrl: 'whatsapp',
+            botonSecundarioTexto: FALLBACK_HOME_PAGE.hero.secondaryCtaLabel,
+            botonSecundarioUrl: '/catalogo',
           },
           {
             blockType: 'pilares',
-            encabezado: 'Nuestros pilares',
+            etiqueta: 'Nuestros pilares',
+            encabezado: 'Friendly Industrial Retail: cercanía y solidez comercial',
             elementos: FALLBACK_HOME_PAGE.pillars.map((p) => ({
               titulo: p.title,
               descripcion: p.description,
             })),
           },
           {
+            blockType: 'lotesDestacados',
+            etiqueta: 'Inventario destacado',
+            encabezado: 'Pallets, cajas y lotes disponibles esta semana',
+            subtitulo:
+              'Solicita fotos y video actual de la tarima exacta disponible en almacén por WhatsApp.',
+            soloDestacados: true,
+            limite: 6,
+          },
+          {
             blockType: 'pasos',
+            etiqueta: 'Proceso simple',
             encabezado: '¿Cómo comprar pallets en Hamsco Store México?',
             elementos: FALLBACK_HOME_PAGE.howToBuySteps.map((s) => ({
               numero: s.stepNumber,
@@ -263,11 +375,24 @@ async function seed() {
             })),
           },
           {
+            blockType: 'testimonios',
+            etiqueta: 'Prueba social real',
+            encabezado: 'Clientes y revendedores en todo México confían en Hamsco',
+            limite: 3,
+          },
+          {
+            blockType: 'preguntasFrecuentes',
+            etiqueta: 'Dudas frecuentes',
+            encabezado: 'Resolvemos tus preguntas antes de invertir',
+            tema: 'todos',
+            limite: 6,
+          },
+          {
             blockType: 'llamadoAccion',
             encabezado: FALLBACK_HOME_PAGE.closingBanner.title,
             descripcion: FALLBACK_HOME_PAGE.closingBanner.description,
             botonTexto: FALLBACK_HOME_PAGE.closingBanner.ctaLabel,
-            botonUrl: '/cotizar',
+            botonUrl: 'whatsapp',
             tema: 'marino',
           },
         ],
@@ -292,12 +417,73 @@ async function seed() {
         tipo: 'legal',
         mostrarEnPie: true,
         resumen: legal.summary ?? undefined,
-        bloques: [
+        secciones: [
           {
             blockType: 'contenido',
             cuerpo: legal.content as never,
           },
         ],
+      },
+    })
+  }
+
+  console.log('8/8 Sembrando hub y subpáginas de servicios + redirecciones...')
+  for (const service of Object.values(FALLBACK_SERVICE_PAGES)) {
+    const existing = await payload.find({
+      collection: 'paginas',
+      where: { slug: { equals: service.slug } },
+      limit: 1,
+    })
+
+    const secciones = service.secciones
+      .map(mapServiceBlockForPayload)
+      .filter((b): b is NonNullable<typeof b> => b !== null)
+
+    const payloadData = {
+      _status: 'published' as const,
+      titulo: service.title,
+      slug: service.slug,
+      tipo: 'servicios' as const,
+      mostrarEnMenu: Boolean(service.mostrarEnMenu),
+      mostrarEnPie: Boolean(service.mostrarEnPie),
+      orden: service.orden ?? 0,
+      resumen: service.summary ?? undefined,
+      meta: {
+        title: service.meta?.title ?? undefined,
+        description: service.meta?.description ?? undefined,
+      },
+      secciones,
+    }
+
+    if (existing.docs.length > 0) {
+      await payload.update({
+        collection: 'paginas',
+        id: existing.docs[0].id,
+        data: payloadData,
+      })
+    } else {
+      await payload.create({
+        collection: 'paginas',
+        data: payloadData,
+      })
+    }
+  }
+
+  const existingTermsRedirect = await payload.find({
+    collection: 'redirects',
+    where: { from: { equals: '/terminos-y-condiciones' } },
+    limit: 1,
+  })
+  if (existingTermsRedirect.docs.length === 0) {
+    await payload.create({
+      collection: 'redirects',
+      data: {
+        from: '/terminos-y-condiciones',
+        type: '301',
+        to: {
+          type: 'custom',
+          url: '/legal/terminos-y-condiciones',
+        },
       },
     })
   }

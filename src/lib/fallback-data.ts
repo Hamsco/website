@@ -83,9 +83,44 @@ export interface LegalPageItem {
   meta?: SeoMeta | null
 }
 
+export type PortadaElementBlock =
+  | {
+      blockType: 'destacado'
+      texto: string
+    }
+  | {
+      blockType: 'accesoRapido'
+      etiqueta: string
+      url: string
+    }
+  | {
+      blockType: 'indicadorScroll'
+      texto: string
+    }
+  | {
+      blockType: 'pieImagen'
+      textoIzquierda: string
+      textoDerecha?: string | null
+    }
+
 export type PageBlockItem =
   | {
+      blockType: 'portada'
+      etiqueta?: string | null
+      encabezado: string
+      subtitulo?: string | null
+      botonPrimarioTexto?: string | null
+      botonPrimarioUrl?: string | null
+      botonSecundarioTexto?: string | null
+      botonSecundarioUrl?: string | null
+      mensajeWhatsapp?: string | null
+      imagen?: MediaItem | null
+      elementosPortada?: PortadaElementBlock[]
+    }
+  | {
       blockType: 'contenido'
+      encabezado?: string | null
+      estilo?: 'normal' | 'aviso'
       cuerpo: unknown
     }
   | {
@@ -94,13 +129,51 @@ export type PageBlockItem =
     }
   | {
       blockType: 'pilares'
+      etiqueta?: string | null
       encabezado?: string | null
-      elementos: { titulo: string; descripcion: string }[]
+      subtitulo?: string | null
+      elementos: {
+        etiqueta?: string | null
+        titulo: string
+        descripcion: string
+        enlaceTexto?: string | null
+        enlaceUrl?: string | null
+        imagen?: MediaItem | null
+      }[]
     }
   | {
       blockType: 'pasos'
+      etiqueta?: string | null
       encabezado?: string | null
-      elementos: { numero?: string | null; titulo: string; descripcion: string }[]
+      subtitulo?: string | null
+      elementos: {
+        numero?: string | null
+        titulo: string
+        descripcion: string
+        imagen?: MediaItem | null
+      }[]
+    }
+  | {
+      blockType: 'lotesDestacados'
+      etiqueta?: string | null
+      encabezado: string
+      subtitulo?: string | null
+      soloDestacados?: boolean
+      limite?: number
+    }
+  | {
+      blockType: 'testimonios'
+      etiqueta?: string | null
+      encabezado: string
+      limite?: number
+    }
+  | {
+      blockType: 'preguntasFrecuentes'
+      etiqueta?: string | null
+      encabezado: string
+      tema?: string
+      limite?: number
+      elementosPersonalizados?: { pregunta: string; respuesta: string }[]
     }
   | {
       blockType: 'llamadoAccion'
@@ -108,32 +181,28 @@ export type PageBlockItem =
       descripcion?: string | null
       botonTexto?: string | null
       botonUrl?: string | null
+      botonSecundarioTexto?: string | null
+      botonSecundarioUrl?: string | null
+      mensajeWhatsapp?: string | null
       tema?: 'claro' | 'marino'
     }
   | {
       blockType: 'formulario'
+      etiqueta?: string | null
       encabezado?: string | null
       introduccion?: string | null
       formulario: unknown
     }
 
+export type PageType = 'inicio' | 'nosotros' | 'servicios' | 'contacto' | 'legal'
+
 export interface CmsPageItem {
   id: string | number
   title: string
   slug: string
-  tipo: 'general' | 'legal'
+  tipo: PageType
   summary?: string | null
-  portada?: {
-    etiqueta?: string | null
-    encabezado?: string | null
-    subtitulo?: string | null
-    botonPrimarioTexto?: string | null
-    botonPrimarioUrl?: string | null
-    botonSecundarioTexto?: string | null
-    botonSecundarioUrl?: string | null
-    imagen?: MediaItem | null
-  } | null
-  bloques: PageBlockItem[]
+  secciones: PageBlockItem[]
   mostrarEnMenu?: boolean
   mostrarEnPie?: boolean
   orden?: number
@@ -153,6 +222,7 @@ export interface SiteSettingsData {
   email: string
   warehouseAddress: string
   businessHours: string
+  gtagId?: string | null
   socialLinks: { platform: string; platformSlug: string; url: string }[]
 }
 
@@ -294,10 +364,16 @@ export const FALLBACK_CATALOG_OPTIONS: CatalogOptionItem[] = [
   makeOption('quote-status', 'cerrada', 'Cerrada', 4, 'muted'),
 
   // Redes sociales (select nativo)
-  makeOption('social-platform', 'facebook', 'Facebook', 1, 'neutral'),
-  makeOption('social-platform', 'instagram', 'Instagram', 2, 'neutral'),
+  makeOption('social-platform', 'instagram', 'Instagram', 1, 'neutral'),
+  makeOption('social-platform', 'facebook', 'Facebook', 2, 'neutral'),
   makeOption('social-platform', 'tiktok', 'TikTok', 3, 'neutral'),
-  makeOption('social-platform', 'youtube', 'YouTube', 4, 'neutral'),
+  makeOption('social-platform', 'google-business', 'Google My Business', 4, 'neutral'),
+  makeOption('social-platform', 'google-maps', 'Maps', 5, 'neutral'),
+  makeOption('social-platform', 'youtube', 'YouTube', 6, 'neutral'),
+  makeOption('social-platform', 'whatsapp', 'WhatsApp', 7, 'neutral'),
+  makeOption('social-platform', 'linkedin', 'LinkedIn', 8, 'neutral'),
+  makeOption('social-platform', 'x', 'X (Twitter)', 9, 'neutral'),
+  makeOption('social-platform', 'otra', 'Enlace', 10, 'neutral'),
 ]
 
 export function getFallbackOption(
@@ -313,120 +389,141 @@ export function getFallbackOption(
 
 export const FALLBACK_SITE_SETTINGS: SiteSettingsData = {
   brandName: 'HAMSCO® — Hamsco Store México',
-  tagline: 'Pallets, saldos y liquidaciones con origen transparente en todo México',
+  tagline: 'Pallets, saldos y liquidaciones con facturación CFDI y atención posventa en México',
   announcementBar:
-    'Nuevos pallets Costco, Amazon y Walmart cada semana · Fotos reales y envíos a todo México',
+    'Mayoreo, menudeo y abastecimiento institucional · Facturación CFDI y atención posventa humana',
   logoLightUrl: null,
   logoNegativeUrl: null,
-  whatsappNumber: '5215500000000',
+  whatsappNumber: '',
   whatsappDefaultMessage:
-    'Hola Hamsco, quiero recibir el inventario actualizado de pallets y lotes disponibles.',
-  phoneDisplay: '+52 (55) 0000 0000',
-  email: 'ventas@hamsco.mx',
-  warehouseAddress: 'Almacén y piso de venta México · Visitas con cita previa',
-  businessHours: 'Lunes a viernes 9:00 – 18:30 h · Sábados 9:00 – 14:00 h',
+    'Hola Hamsco, quiero recibir disponibilidad y cotización de pallets y lotes activos.',
+  phoneDisplay: '',
+  email: 'ventas@hamsco.com.mx',
+  warehouseAddress: '',
+  businessHours: '',
+  gtagId: null,
   socialLinks: [
-    { platform: 'Facebook', platformSlug: 'facebook', url: 'https://facebook.com' },
-    { platform: 'Instagram', platformSlug: 'instagram', url: 'https://instagram.com' },
-    { platform: 'TikTok', platformSlug: 'tiktok', url: 'https://tiktok.com' },
+    {
+      platform: 'Instagram',
+      platformSlug: 'instagram',
+      url: 'https://www.instagram.com/hamscostore/',
+    },
+    {
+      platform: 'Facebook',
+      platformSlug: 'facebook',
+      url: 'https://www.facebook.com/hamscostore/',
+    },
+    {
+      platform: 'TikTok',
+      platformSlug: 'tiktok',
+      url: 'https://www.tiktok.com/@hamscostore',
+    },
+    {
+      platform: 'Google My Business',
+      platformSlug: 'google-business',
+      url: 'https://share.google/heTu57d268GkiUZHG',
+    },
+    {
+      platform: 'Maps',
+      platformSlug: 'google-maps',
+      url: 'https://maps.app.goo.gl/DRg5f1y3sWz2N9Us9',
+    },
   ],
 }
 
 export const FALLBACK_HOME_PAGE: HomePageData = {
   hero: {
-    badge: 'Liquidaciones directas Costco · Amazon · Walmart',
-    title: 'Pallets, saldos y liquidaciones listas para impulsar tu negocio',
+    badge: 'Mayoreo · Menudeo · Institucional',
+    title: 'Pallets de liquidación y mayoreo en México',
     subtitle:
-      'Transparencia operativa desde el primer mensaje: origen verificado, fotos y video real de cada tarima emplayada, precios claros para mayoreo, menudeo e institucional y cotización inmediata por WhatsApp.',
-    primaryCtaLabel: 'Cotizar lote por WhatsApp',
+      'Lotes de Costco, Amazon y Walmart con condición declarada, factura CFDI y posventa humana.',
+    primaryCtaLabel: 'Solicitar cotización',
     secondaryCtaLabel: 'Explorar catálogo de pallets',
     heroImage: null,
   },
   metrics: [
-    { value: '3 orígenes', label: 'Costco, Amazon y Walmart verificados' },
-    { value: '100%', label: 'Fotos y video real antes de pagar' },
-    { value: '32 estados', label: 'Envíos consolidados y recolección' },
-    { value: '24 h', label: 'Despacho ágil en inventario disponible' },
+    { value: 'CFDI', label: 'Facturación fiscal disponible para comercios y empresas' },
+    { value: '3', label: 'Modalidades: mayoreo, menudeo e institucional' },
+    { value: 'CP', label: 'Flete cotizado a tu código postal antes de comprar' },
+    { value: 'Posventa', label: 'Acompañamiento humano antes y después de tu entrega' },
   ],
   pillars: [
     {
-      title: 'Calidad verificada',
-      description:
-        'Clasificamos cada lote con claridad (nuevo sobreinventario, empaque dañado o grado A/B) para que sepas exactamente qué compras.',
+      title: 'Facturación CFDI formal',
+      description: 'Respaldo fiscal claro para comercios, revendedores y empresas.',
     },
     {
-      title: 'Buen precio real',
-      description:
-        'Márgenes pensados para revendedores, tiendas físicas y compras por volumen sin intermediarios innecesarios.',
+      title: 'Condición y origen declarados',
+      description: 'Saldo nuevo, empaque dañado, devolución revisada o grado A/B.',
     },
     {
-      title: 'Entrega puntual',
-      description:
-        'Tarimas emplayadas y protegidas listas para paquetería nacional o recolección directa en nuestro almacén.',
+      title: 'Cotización por código postal',
+      description: 'Calculamos flete exacto a tu CP antes de confirmar pago.',
     },
     {
-      title: 'Atención posventa',
-      description:
-        'Acompañamiento humano por WhatsApp antes, durante y después de tu entrega para construir compras recurrentes.',
+      title: 'Atención posventa humana',
+      description: 'Asesoría directa desde tu cotización hasta la recepción.',
     },
   ],
   howToBuySteps: [
     {
       stepNumber: '01',
-      title: 'Elige categoría o presupuesto',
-      description:
-        'Explora nuestros lotes activos por origen (Costco, Amazon, Walmart) o indícanos tu presupuesto inicial.',
+      title: 'Elige tu lote',
+      description: 'Filtra por origen, condición y presupuesto.',
     },
     {
       stepNumber: '02',
-      title: 'Recibe fotos y video real',
-      description:
-        'Por WhatsApp te compartimos evidencia actual de la tarima disponible, piezas estimadas y condiciones claras.',
+      title: 'Envía tu CP',
+      description: 'Indica código postal, modalidad y si requieres CFDI.',
     },
     {
       stepNumber: '03',
-      title: 'Cotiza envío con tu CP',
-      description:
-        'Calculamos flete a tu código postal o agendamos recolección en almacén sin costos ocultos.',
+      title: 'Revisa evidencia y flete',
+      description: 'Confirmamos existencias, condición y envío exacto.',
     },
     {
       stepNumber: '04',
-      title: 'Confirma y recibe a tiempo',
-      description:
-        'Emplayamos tu pedido, compartimos guía de rastreo y damos seguimiento posventa hasta que lo recibes.',
+      title: 'Recibe con posventa',
+      description: 'Seguimiento humano hasta entrega y reposición.',
     },
   ],
   closingBanner: {
-    title: '¿Buscas pallets por presupuesto o abastecimiento institucional?',
+    title: '¿Listo para surtir tu negocio con respaldo CFDI?',
     description:
-      'Compártenos tu código postal, categoría de interés y rango de inversión. Te enviamos lotes disponibles con fotos reales hoy mismo.',
-    ctaLabel: 'Cotizar ahora por WhatsApp',
+      'Compártenos tu código postal y presupuesto. Te enviamos lotes vigentes y flete exacto.',
+    ctaLabel: 'Solicitar cotización',
   },
 }
 
 export const FALLBACK_CATEGORIES: CategoryItem[] = [
   {
     id: 'cat-hogar',
-    name: 'Hogar y Cocina',
-    slug: 'hogar-y-cocina',
+    name: 'Hogar',
+    slug: 'hogar',
     description: 'Electrodomésticos pequeños, batería de cocina, organización y blancos.',
   },
   {
-    id: 'cat-electronica',
-    name: 'Electrónica y Gadgets',
-    slug: 'electronica-y-gadgets',
+    id: 'cat-tecnologia',
+    name: 'Tecnología',
+    slug: 'tecnologia',
     description: 'Audio, accesorios inteligentes, periféricos y electrónica de consumo.',
   },
   {
-    id: 'cat-herramientas',
-    name: 'Herramientas y Ferretería',
-    slug: 'herramientas-y-ferreteria',
-    description: 'Herramienta eléctrica, manual, iluminación y equipo de taller.',
+    id: 'cat-belleza',
+    name: 'Belleza',
+    slug: 'belleza',
+    description: 'Cuidado personal, accesorios de belleza y artículos de alta rotación.',
   },
   {
-    id: 'cat-temporada',
-    name: 'Temporada y General',
-    slug: 'temporada-y-general',
+    id: 'cat-mascotas',
+    name: 'Mascotas',
+    slug: 'mascotas',
+    description: 'Accesorios, camas, juguetes y suministros para mascotas.',
+  },
+  {
+    id: 'cat-mixtos',
+    name: 'Mixtos',
+    slug: 'mixtos',
     description: 'Mercancía variada de alta rotación para tiendas de descuentos y bazares.',
   },
 ]
@@ -447,25 +544,28 @@ export const FALLBACK_LOTS: LotItem[] = [
     priceMin: 18500,
     priceMax: 24900,
     retailValueEstimate: 62000,
-    estimatedPieces: '45 – 70 piezas aprox.',
-    estimatedPiecesMin: 45,
-    estimatedPiecesMax: 70,
+    estimatedPieces: '140 pzas aprox.',
+    estimatedPiecesMin: 120,
+    estimatedPiecesMax: 150,
     shortDescription:
       'Tarima emplayada con electrodomésticos pequeños, organizadores, sartenes y artículos de cocina de alta demanda en reventa.',
     highlights: [
-      { text: 'Origen verificado de liquidación Costco' },
-      { text: 'Mezcla de marcas reconocidas de cocina y hogar' },
-      { text: 'Ideal para tiendas de saldos, bazares y venta en línea' },
-      { text: 'Video 360° de la tarima exacta antes de confirmar' },
+      { text: 'Origen comercial declarado: liquidación Costco' },
+      { text: 'Mezcla de marcas de cocina y hogar para punto de venta' },
+      { text: 'Facturación CFDI disponible bajo solicitud' },
+      { text: 'Atención posventa humana y cotización de flete por CP' },
     ],
     purchaseConditions:
-      'Mercancía de liquidación Grado A/B. Pueden existir cajas con detalle estético externo. Se envía evidencia real por WhatsApp previo al pago.',
-    coverImage: null,
+      'Mercancía de liquidación Grado A/B. Pueden existir cajas con detalle estético externo. Precios de referencia + envío por CP; solicita desglose de IVA y disponibilidad vigente al cotizar.',
+    coverImage: {
+      url: '/images/pallets/pallet-costco.jpg',
+      alt: 'Referencia de pallet de liquidación de hogar y cocina origen Costco en Hamsco Store México',
+    },
     gallery: [],
   },
   {
     id: 'lot-2',
-    title: 'Lote Mixto Electrónica y Accesorios',
+    title: 'Lote Mixto Tecnología y Accesorios',
     sku: 'HAM-AMZ-204',
     slug: 'lote-mixto-electronica-y-accesorios',
     category: FALLBACK_CATEGORIES[1],
@@ -475,88 +575,97 @@ export const FALLBACK_LOTS: LotItem[] = [
     availability: getFallbackOption('availability', 'ultimas-unidades'),
     featured: true,
     pricingMode: 'rango',
-    priceMin: 14900,
-    priceMax: 21000,
-    retailValueEstimate: 54000,
-    estimatedPieces: '80 – 130 piezas aprox.',
-    estimatedPiecesMin: 80,
-    estimatedPiecesMax: 130,
+    priceMin: 18200,
+    priceMax: 23500,
+    retailValueEstimate: 58000,
+    estimatedPieces: '160 pzas aprox.',
+    estimatedPiecesMin: 140,
+    estimatedPiecesMax: 180,
     shortDescription:
       'Caja master y pallets de devoluciones revisadas de Amazon: audio, periféricos, iluminación LED y accesorios para hogar inteligente.',
     highlights: [
-      { text: 'Alta cantidad de piezas para rápida recuperación de inversión' },
-      { text: 'Origen directo de centros de retorno Amazon' },
-      { text: 'Despacho en 24 h a todo México con guía rastreable' },
+      { text: 'Alta cantidad de piezas para rotación en comercio o venta en línea' },
+      { text: 'Origen comercial declarado: retornos Amazon' },
+      { text: 'Cotización de flete por código postal y opción de factura CFDI' },
     ],
     purchaseConditions:
-      'Lote de devolución revisada sin manifiesto pieza por pieza. Transparencia total con fotos reales antes de apartar.',
-    coverImage: null,
+      'Lote de devolución revisada sin manifiesto pieza por pieza. Consulta disponibilidad vigente, flete a tu CP y desglose de IVA al cotizar.',
+    coverImage: {
+      url: '/images/pallets/pallet-amazon.jpg',
+      alt: 'Referencia de pallet de devoluciones revisadas origen Amazon en Hamsco Store México',
+    },
     gallery: [],
   },
   {
     id: 'lot-3',
-    title: 'Pallet Herramientas y Mejoras del Hogar',
+    title: 'Pallet Mascotas y Artículos de Hogar',
     sku: 'HAM-WAL-308',
-    slug: 'pallet-herramientas-y-mejoras-del-hogar',
-    category: FALLBACK_CATEGORIES[2],
+    slug: 'pallet-mascotas-y-hogar',
+    category: FALLBACK_CATEGORIES[3],
     origin: getFallbackOption('origin', 'walmart'),
     modality: getFallbackOption('modality', 'mayoreo'),
     condition: getFallbackOption('condition', 'empaque-danado'),
     availability: getFallbackOption('availability', 'disponible'),
     featured: true,
     pricingMode: 'rango',
-    priceMin: 22000,
-    priceMax: 29500,
-    retailValueEstimate: 78000,
-    estimatedPieces: '40 – 65 piezas aprox.',
-    estimatedPiecesMin: 40,
-    estimatedPiecesMax: 65,
+    priceMin: 19200,
+    priceMax: 26500,
+    retailValueEstimate: 68000,
+    estimatedPieces: '150 pzas aprox.',
+    estimatedPiecesMin: 130,
+    estimatedPiecesMax: 165,
     shortDescription:
-      'Lote robusto de ferretería, sets de herramienta manual/eléctrica, iluminación de trabajo y accesorios automotrices.',
+      'Tarima de suministros para mascotas, camas, accesorios y artículos de hogar con margen competitivo para tiendas de saldos.',
     highlights: [
-      { text: 'Mercancía de ticket alto y excelente margen en punto de venta' },
-      { text: 'Mayoría producto nuevo con empaque maltratado de almacén' },
-      { text: 'Facturación disponible bajo solicitud' },
+      { text: 'Artículos de mascotas y hogar con demanda recurrente' },
+      { text: 'Mayoría producto nuevo con empaque externo maltratado' },
+      { text: 'Facturación CFDI disponible bajo solicitud' },
     ],
     purchaseConditions:
-      'Disponible para recolección en almacén o envío consolidado en tarima flejada y emplayada.',
-    coverImage: null,
+      'Tarima flejada y emplayada. Costo de envío cotizado a tu código postal antes de confirmar pedido.',
+    coverImage: {
+      url: '/images/pallets/pallet-walmart.jpg',
+      alt: 'Referencia de pallet de saldos de mascotas y hogar origen Walmart en Hamsco Store México',
+    },
     gallery: [],
   },
   {
     id: 'lot-4',
-    title: 'Caja Emprendedor Mixta (Menudeo / Inicio)',
+    title: 'Pallet Mixto Liquidación Retail',
     sku: 'HAM-MIX-042',
-    slug: 'caja-emprendedor-mixta-inicio',
-    category: FALLBACK_CATEGORIES[3],
+    slug: 'pallet-mixto-liquidacion-retail',
+    category: FALLBACK_CATEGORIES[4],
     origin: getFallbackOption('origin', 'mixto'),
-    modality: getFallbackOption('modality', 'menudeo'),
+    modality: getFallbackOption('modality', 'mayoreo'),
     condition: getFallbackOption('condition', 'nuevo-saldo'),
     availability: getFallbackOption('availability', 'disponible'),
     featured: true,
     pricingMode: 'unico',
-    price: 5900,
-    priceMin: 5900,
+    price: 14900,
+    priceMin: 14900,
     priceMax: null,
-    retailValueEstimate: 16500,
-    estimatedPieces: '25 – 40 piezas aprox.',
-    estimatedPiecesMin: 25,
-    estimatedPiecesMax: 40,
+    retailValueEstimate: 46000,
+    estimatedPieces: '120–180 pzas',
+    estimatedPiecesMin: 120,
+    estimatedPiecesMax: 180,
     shortDescription:
-      'Ideal para iniciar en la reventa de saldos sin comprar una tarima completa. Selección variada de hogar, gadgets y temporada.',
+      'Tarima mixta balanceada con hogar, belleza, mascotas y temporada. Ideal para surtir tienda de saldos o bazar con alta rotación.',
     highlights: [
-      { text: 'Inversión accesible para probar demanda en tu ciudad' },
-      { text: 'Envío estándar por paquetería a domicilio' },
-      { text: 'Asesoría por WhatsApp para elegir tu primer lote' },
+      { text: 'Inversión equilibrada con diversidad de categorías' },
+      { text: 'Flete calculado con tu código postal antes de pagar' },
+      { text: 'Respaldo de factura CFDI y seguimiento posventa' },
     ],
     purchaseConditions:
-      'Caja sellada con variedad de categorías de alta rotación. Fotos previas al despacho.',
-    coverImage: null,
+      'Tarima emplayada con variedad de categorías de alta rotación. Precio de referencia + envío por CP.',
+    coverImage: {
+      url: '/images/pallets/pallet-mixto.jpg',
+      alt: 'Referencia de pallet mixto de liquidación en Hamsco Store México',
+    },
     gallery: [],
   },
   {
     id: 'lot-5',
-    title: 'Abastecimiento Institucional y Proyectos',
+    title: 'Abastecimiento Institucional y Empresas',
     sku: 'HAM-INS-500',
     slug: 'abastecimiento-institucional-y-proyectos',
     category: FALLBACK_CATEGORIES[0],
@@ -569,50 +678,56 @@ export const FALLBACK_LOTS: LotItem[] = [
     priceMin: 45000,
     priceMax: 120000,
     retailValueEstimate: 240000,
-    estimatedPieces: '120 – 300 piezas aprox.',
-    estimatedPiecesMin: 120,
-    estimatedPiecesMax: 300,
+    estimatedPieces: '180–320 pzas',
+    estimatedPiecesMin: 180,
+    estimatedPiecesMax: 320,
     shortDescription:
-      'Volumen dedicado para empresas, rifas corporativas, equipamiento y cadenas regionales con atención ejecutiva y facturación.',
+      'Volumen dedicado para empresas, rifas corporativas, equipamiento y cadenas regionales con atención ejecutiva y facturación CFDI.',
     highlights: [
       { text: 'Selección curada según requerimientos y presupuesto' },
       { text: 'Facturación CFDI y entregas programadas' },
       { text: 'Ejecutivo dedicado para logística y posventa' },
     ],
     purchaseConditions:
-      'Cotización formal según volumen, categorías requeridas y código postal de entrega.',
-    coverImage: null,
+      'Cotización formal según volumen, categorías requeridas, desglose de IVA y código postal de entrega.',
+    coverImage: {
+      url: '/images/pallets/pallet-costco.jpg',
+      alt: 'Referencia de abastecimiento institucional de pallets en Hamsco Store México',
+    },
     gallery: [],
   },
   {
     id: 'lot-6',
-    title: 'Pallet Mercancía General y Temporada',
-    sku: 'HAM-WAL-612',
-    slug: 'pallet-mercancia-general-y-temporada',
-    category: FALLBACK_CATEGORIES[3],
-    origin: getFallbackOption('origin', 'walmart'),
-    modality: getFallbackOption('modality', 'mayoreo'),
+    title: 'Caja Emprendedor Belleza y Hogar (Menudeo)',
+    sku: 'HAM-MIX-612',
+    slug: 'caja-emprendedor-belleza-y-hogar',
+    category: FALLBACK_CATEGORIES[2],
+    origin: getFallbackOption('origin', 'mixto'),
+    modality: getFallbackOption('modality', 'menudeo'),
     condition: getFallbackOption('condition', 'mixto-ab'),
     availability: getFallbackOption('availability', 'disponible'),
-    featured: false,
+    featured: true,
     pricingMode: 'unico',
-    price: 17500,
-    priceMin: 17500,
+    price: 5900,
+    priceMin: 5900,
     priceMax: null,
-    retailValueEstimate: 49000,
-    estimatedPieces: '90 – 140 piezas aprox.',
-    estimatedPiecesMin: 90,
-    estimatedPiecesMax: 140,
+    retailValueEstimate: 16500,
+    estimatedPieces: '30–45 pzas',
+    estimatedPiecesMin: 30,
+    estimatedPiecesMax: 45,
     shortDescription:
-      'Gran volumen de artículos de uso diario, juguetes, hogar y temporada para tiendas de saldos con alto flujo.',
+      'Caja seleccionada de inicio para probar demanda en tu ciudad sin invertir en un pallet completo.',
     highlights: [
-      { text: 'Costo promedio por pieza muy competitivo' },
-      { text: 'Origen Walmart con rotación semanal en almacén' },
-      { text: 'Fotos reales de la tarima lista para salir' },
+      { text: 'Inversión inicial accesible para probar rotación local' },
+      { text: 'Condición Grado A/B declarada y asesoría comercial' },
+      { text: 'Envío cotizado con tu código postal y factura CFDI opcional' },
     ],
     purchaseConditions:
-      'Precio sujeto a disponibilidad de tarima del día. Solicita video actual por WhatsApp.',
-    coverImage: null,
+      'Precio de referencia sujeto a disponibilidad vigente + envío por CP. Consulta detalles al solicitar cotización.',
+    coverImage: {
+      url: '/images/pallets/pallet-mixto.jpg',
+      alt: 'Referencia de caja de inicio de belleza y hogar en Hamsco Store México',
+    },
     gallery: [],
   },
 ]
@@ -626,7 +741,7 @@ export const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
     buyerTypeSlug: 'revendedor',
     rating: 5,
     quote:
-      'Lo que más valoro de Hamsco es que te mandan video real del pallet antes de depositar. Llevo 4 tarimas de hogar Costco y todas llegaron puntuales y bien emplayadas.',
+      'Llevo varios pedidos de hogar y siempre me dan seguimiento claro desde la cotización hasta la entrega.',
     purchasedLotSummary: 'Pallet Hogar y Cocina Premium',
   },
   {
@@ -637,8 +752,8 @@ export const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
     buyerTypeSlug: 'tienda',
     rating: 5,
     quote:
-      'Empezamos con dos cajas emprendedoras para probar en nuestro local y en dos semanas ya pedimos pallet completo. La atención posventa por WhatsApp responde rapidísimo.',
-    purchasedLotSummary: 'Caja Emprendedor Mixta',
+      'Empezamos con cajas de menudeo para probar en nuestro local y después pasamos a pallet completo.',
+    purchasedLotSummary: 'Caja Emprendedor Belleza y Hogar',
   },
   {
     id: 'test-3',
@@ -648,7 +763,7 @@ export const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
     buyerTypeSlug: 'institucional',
     rating: 5,
     quote:
-      'Necesitábamos equipo de hogar y electrónica para incentivos de fin de año con factura y entrega puntual. Cumplieron en tiempo y dentro del presupuesto.',
+      'Necesitábamos mercancía para incentivos corporativos con factura CFDI y nos atendieron con total formalidad.',
     purchasedLotSummary: 'Abastecimiento Institucional',
   },
 ]
@@ -658,42 +773,42 @@ export const FALLBACK_FAQS: FaqItem[] = [
     id: 'faq-1',
     question: '¿De dónde provienen los pallets y lotes de Hamsco Store México?',
     answer:
-      'Trabajamos con saldos, sobreinventarios y liquidaciones provenientes de grandes cadenas retail como Costco, Amazon y Walmart. En cada ficha y cotización indicamos con claridad el origen y la condición del lote.',
+      'Trabajamos con saldos, sobreinventarios y liquidaciones provenientes de grandes cadenas retail como Costco, Amazon y Walmart. En cada ficha y cotización indicamos el origen comercial y la condición del lote.',
     topic: getFallbackOption('faq-topic', 'compras'),
   },
   {
     id: 'faq-2',
-    question: '¿Puedo ver fotos o video real del pallet antes de comprar?',
+    question: '¿Cómo confirmo disponibilidad y condición real de un lote antes de comprar?',
     answer:
-      'Sí, siempre. Antes de confirmar cualquier pago te enviamos por WhatsApp fotografías y video actual de la tarima o caja exacta que se te va a enviar o entregar en almacén.',
+      'El inventario de liquidación rota constantemente. Al enviar tu solicitud con el lote o categoría de interés, un asesor confirma existencias vigentes, condición declarada (nuevo saldo, empaque dañado, devolución revisada o Grado A/B) y condiciones de entrega antes de cerrar el pedido.',
     topic: getFallbackOption('faq-topic', 'compras'),
   },
   {
     id: 'faq-3',
-    question: '¿Hacen envíos a toda la República Mexicana y cómo se cotiza el flete?',
+    question: '¿Cómo se cotiza el flete o envío a mi código postal?',
     answer:
-      'Sí, enviamos a los 32 estados mediante paquetería y transporte consolidado para pallets. Solo compártenos tu código postal por WhatsApp o en el formulario de cotización para darte el costo exacto y tiempo estimado de entrega.',
+      'Los precios mostrados en el catálogo son de referencia y no incluyen flete. Comparte tu código postal de 5 dígitos en el formulario de cotización para calcular las opciones de envío y tiempos estimados según volumen y destino.',
     topic: getFallbackOption('faq-topic', 'envios'),
   },
   {
     id: 'faq-4',
-    question: '¿Cuál es la compra mínima? ¿Venden a menudeo y a empresas?',
+    question: '¿Cuál es la compra mínima? ¿Atienden mayoreo, menudeo y empresas?',
     answer:
-      'Atendemos tres modalidades: cajas de inicio para menudeo/emprendedores, pallets completos de mayoreo y pedidos institucionales a medida para empresas y comercios establecidos.',
+      'Atendemos tres modalidades: cajas de inicio para menudeo y emprendedores, pallets completos de mayoreo para revendedores y tiendas de saldos, y abastecimiento institucional para empresas.',
     topic: getFallbackOption('faq-topic', 'compras'),
   },
   {
     id: 'faq-5',
-    question: '¿Emiten factura fiscal (CFDI) y qué formas de pago aceptan?',
+    question: '¿Emiten factura fiscal (CFDI) y los precios incluyen IVA?',
     answer:
-      'Aceptamos transferencia electrónica (SPEI), depósito y pago en almacén previa cita. Si requieres factura CFDI, indícalo al momento de tu cotización para proporcionarte el desglose correspondiente.',
+      'Sí emitimos factura fiscal (CFDI). Marca la casilla "Requiero factura fiscal (CFDI)" al solicitar tu cotización para que tu asesor te comparta el desglose exacto de IVA, forma de pago y requisitos de facturación.',
     topic: getFallbackOption('faq-topic', 'pagos'),
   },
   {
     id: 'faq-6',
     question: '¿Cómo funciona la atención posventa en mercancía de liquidación?',
     answer:
-      'Al tratarse de saldos y liquidaciones, detallamos las condiciones desde antes de cerrar la compra. Además, te acompañamos durante el tránsito y recepción para verificar que tu tarima llegue íntegra y ayudarte en futuras reposiciones.',
+      'Detallamos la condición del lote antes de cerrar tu compra para evitar sorpresas y te acompañamos de forma humana durante el seguimiento de envío, recepción y futuras reposiciones.',
     topic: getFallbackOption('faq-topic', 'garantia'),
   },
 ]
@@ -704,7 +819,7 @@ export const FALLBACK_LEGAL_PAGES: Record<string, LegalPageItem> = {
     title: 'Política de Privacidad',
     slug: 'privacidad',
     summary:
-      'Aviso de privacidad sobre el tratamiento de datos de contacto y cotizaciones en Hamsco Store México (hamsco.mx).',
+      'Aviso de privacidad sobre el tratamiento de datos de contacto y cotizaciones en Hamsco Store México (hamsco.com.mx).',
     content: {
       root: {
         type: 'root',
@@ -732,7 +847,7 @@ export const FALLBACK_LEGAL_PAGES: Record<string, LegalPageItem> = {
             children: [
               {
                 type: 'text',
-                text: 'Puedes ejercer tus derechos ARCO (Acceso, Rectificación, Cancelación y Oposición) escribiendo a ventas@hamsco.mx. Edita este texto desde PayloadCMS en la colección Páginas (tipo: Documento legal).',
+                text: 'Puedes ejercer tus derechos ARCO (Acceso, Rectificación, Cancelación y Oposición) escribiendo a ventas@hamsco.com.mx. Edita este texto desde PayloadCMS en la colección Páginas (tipo: Legal).',
               },
             ],
           },
@@ -771,5 +886,612 @@ export const FALLBACK_LEGAL_PAGES: Record<string, LegalPageItem> = {
         ],
       },
     },
+  },
+}
+
+export const SERVICE_PAGE_SLUGS = [
+  'servicios',
+  'pallets-mayoreo',
+  'venta-menudeo',
+  'catalogo-multisectorial',
+  'asesoria-emprendedores',
+] as const
+
+export const FALLBACK_SERVICE_PAGES: Record<string, CmsPageItem> = {
+  servicios: {
+    id: 'service-hub',
+    title: 'Servicios',
+    slug: 'servicios',
+    tipo: 'servicios',
+    mostrarEnMenu: true,
+    mostrarEnPie: true,
+    orden: 1,
+    summary:
+      'Operamos lotes de liquidación, saldos y devoluciones con evidencia previa y atención directa para que elijas cómo surtirte según tu capital.',
+    meta: {
+      title: 'Servicios de Pallets y Mayoreo | Hamsco Store México',
+      description:
+        'Compra pallets al mayoreo, artículos por pieza en tienda física, categorías de alta rotación y asesoría para revendedores en México. Cotiza por WhatsApp.',
+    },
+    secciones: [
+      {
+        blockType: 'portada',
+        etiqueta: 'Soluciones de abastecimiento · Hamsco Store México',
+        encabezado: 'Modalidades de compra para tu negocio',
+        subtitulo:
+          'Operamos lotes de liquidación, saldos y devoluciones con evidencia real previa al pago y atención directa, para que elijas cómo surtirte según tu capital y canal de venta.',
+        botonPrimarioTexto: 'Cotizar modalidad por WhatsApp',
+        botonPrimarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero conocer sus modalidades de compra (mayoreo, menudeo o asesoría) y las opciones activas para mi negocio.',
+        botonSecundarioTexto: 'Explorar catálogo activo',
+        botonSecundarioUrl: '/catalogo',
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: '4 caminos para surtirte',
+        encabezado: 'Elige la modalidad que mejor se adapta a tu capital',
+        subtitulo:
+          'Desde artículos individuales en piso de venta hasta tarimas completas con envío por fletera a todo México.',
+        elementos: [
+          {
+            etiqueta: 'Tarimas completas',
+            titulo: 'Pallets al Mayoreo',
+            descripcion:
+              'Tarimas completas de Costco, Amazon y Walmart con clasificación declarada, evidencia visual previa y cotización de flete a tu C.P. o recolección en almacén.',
+            enlaceTexto: 'Ver pallets al mayoreo',
+            enlaceUrl: '/servicios/pallets-mayoreo',
+          },
+          {
+            etiqueta: 'Sin mínimos de tarima',
+            titulo: 'Venta por Pieza (Menudeo)',
+            descripcion:
+              'Revisa directamente el estado de cada artículo en nuestro piso de venta físico, compra sin mínimos de volumen y prueba rotación antes de dar el salto a tarima.',
+            enlaceTexto: 'Conocer tienda física',
+            enlaceUrl: '/servicios/venta-menudeo',
+          },
+          {
+            etiqueta: 'Alta rotación',
+            titulo: 'Catálogo Multisectorial',
+            descripcion:
+              'Explora las líneas de mayor salida —hogar, tecnología, belleza, moda, mascotas y oficina— que rotan semana a semana según embarques y temporada comercial.',
+            enlaceTexto: 'Ver líneas y categorías',
+            enlaceUrl: '/servicios/catalogo-multisectorial',
+          },
+          {
+            etiqueta: 'Acompañamiento 1 a 1',
+            titulo: 'Asesoría para Emprendedores',
+            descripcion:
+              'Acompañamiento práctico para elegir tu primer lote, calcular inversión real con flete y margen de merma, y alinear tu compra con tu canal de salida.',
+            enlaceTexto: 'Conocer asesoría',
+            enlaceUrl: '/servicios/asesoria-emprendedores',
+          },
+        ],
+      },
+      {
+        blockType: 'contenido',
+        encabezado: 'Nota operativa',
+        estilo: 'aviso',
+        cuerpo: {
+          root: {
+            type: 'root',
+            format: '',
+            indent: 0,
+            version: 1,
+            direction: 'ltr',
+            children: [
+              {
+                type: 'paragraph',
+                format: '',
+                indent: 0,
+                version: 1,
+                direction: 'ltr',
+                children: [
+                  {
+                    type: 'text',
+                    text: 'Disponibilidad sujeta a confirmación al momento del apartado debido a la rotación semanal de embarques. Las condiciones de compra en mercancía de liquidación, saldos y devoluciones aplican conforme a nuestros ',
+                    format: 0,
+                    mode: 'normal',
+                    style: '',
+                    detail: 0,
+                    version: 1,
+                  },
+                  {
+                    type: 'link',
+                    fields: {
+                      linkType: 'custom',
+                      url: '/terminos-y-condiciones',
+                      newTab: false,
+                    },
+                    format: '',
+                    indent: 0,
+                    version: 2,
+                    direction: 'ltr',
+                    children: [
+                      {
+                        type: 'text',
+                        text: 'Términos y Condiciones',
+                        format: 0,
+                        mode: 'normal',
+                        style: '',
+                        detail: 0,
+                        version: 1,
+                      },
+                    ],
+                  },
+                  {
+                    type: 'text',
+                    text: '.',
+                    format: 0,
+                    mode: 'normal',
+                    style: '',
+                    detail: 0,
+                    version: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      {
+        blockType: 'llamadoAccion',
+        encabezado: '¿Buscas orientación para elegir tu primera compra?',
+        descripcion:
+          'Compártenos tu ciudad, presupuesto estimado y si vendes en local, tianguis o en línea. Te recomendamos la modalidad ideal y te mostramos lotes reales disponibles hoy.',
+        botonTexto: 'Cotizar por WhatsApp',
+        botonUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero orientación para elegir entre pallet al mayoreo, compra por pieza o asesoría según mi presupuesto.',
+        botonSecundarioTexto: 'Ir al cotizador en línea',
+        botonSecundarioUrl: '/cotizar',
+        tema: 'marino',
+      },
+    ],
+  },
+
+  'pallets-mayoreo': {
+    id: 'service-pallets-mayoreo',
+    title: 'Pallets al Mayoreo',
+    slug: 'pallets-mayoreo',
+    tipo: 'servicios',
+    mostrarEnMenu: false,
+    mostrarEnPie: true,
+    orden: 2,
+    summary:
+      'Tarimas completas de liquidación, saldos y devoluciones de Costco, Amazon y Walmart con evidencia real previa y envío por fletera en México.',
+    meta: {
+      title: 'Pallets de Liquidación al Mayoreo | Hamsco Store México',
+      description:
+        'Tarimas de saldos, devoluciones y mercancía general de Costco, Amazon y Walmart en México. Fotos reales del lote y envío por fletera.',
+    },
+    secciones: [
+      {
+        blockType: 'portada',
+        etiqueta: 'Mayoreo · Tarimas completas',
+        encabezado: 'Venta de pallets de liquidación al mayoreo en México',
+        subtitulo:
+          'Tarimas completas pensadas para revendedores, locales físicos, grupos de venta y mercados que buscan volumen unitario muy por debajo del precio de cadena y total transparencia antes de apartar.',
+        botonPrimarioTexto: 'Cotizar pallet por WhatsApp',
+        botonPrimarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero cotizar un pallet al mayoreo. Categoría de interés: ___. Presupuesto aproximado: ___. Código postal: ___.',
+        botonSecundarioTexto: 'Ver pallets activos',
+        botonSecundarioUrl: '/catalogo?modalidad=mayoreo',
+      },
+      {
+        blockType: 'pasos',
+        etiqueta: 'Transparencia antes de pagar',
+        encabezado: 'Qué se revisa antes de apartar tu tarima',
+        subtitulo:
+          'Cada lote se valida contigo por WhatsApp para que tomes tu decisión con información clara y sin compras a ciegas.',
+        elementos: [
+          {
+            numero: '01',
+            titulo: 'Clasificación declarada del lote',
+            descripcion:
+              'Indicamos de forma directa si corresponde a tarima cerrada, saldo de sobreinventario, devolución revisada o mercancía mixta para que proyectes tu margen real.',
+          },
+          {
+            numero: '02',
+            titulo: 'Fotos y videos reales del emplaye',
+            descripcion:
+              'Te enviamos evidencia visual actual de la tarima exacta —emplaye, caras visibles y volumen aproximado— antes de confirmar tu apartado o transferencia.',
+          },
+          {
+            numero: '03',
+            titulo: 'Costo estimado de flete o recolección',
+            descripcion:
+              'Cotizamos envío consolidado por fletera según tu código postal y volumen, o agendamos recolección directa en almacén para que controles tu costo puesto en destino.',
+          },
+        ],
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: 'Cadenas proveedoras',
+        encabezado: 'Origen habitual por cadena',
+        subtitulo:
+          'Cada cadena aporta un perfil distinto de marcas, ticket promedio y cantidad de piezas por tarima.',
+        elementos: [
+          {
+            etiqueta: 'Origen Costco',
+            titulo: 'Costco',
+            descripcion:
+              'Electromenores, blancos, organización del hogar, cocina y artículos de temporada de marcas reconocidas con ticket sólido de reventa.',
+            enlaceTexto: 'Explorar lotes Costco',
+            enlaceUrl: '/catalogo?origen=costco',
+          },
+          {
+            etiqueta: 'Origen Amazon',
+            titulo: 'Amazon',
+            descripcion:
+              'Lotes variados con gran diversidad de piezas en electrónica, accesorios, hogar inteligente y cuidado personal, ideales para alta rotación.',
+            enlaceTexto: 'Explorar lotes Amazon',
+            enlaceUrl: '/catalogo?origen=amazon',
+          },
+          {
+            etiqueta: 'Origen Walmart',
+            titulo: 'Walmart',
+            descripcion:
+              'Consumo diario, juguetes, mascotas, papelería y mercancía general con excelente desplazamiento en locales físicos, bazares y mercados.',
+            enlaceTexto: 'Explorar lotes Walmart',
+            enlaceUrl: '/catalogo?origen=walmart',
+          },
+        ],
+      },
+      {
+        blockType: 'preguntasFrecuentes',
+        etiqueta: 'Dudas clave de mayoreo',
+        encabezado: 'Preguntas frecuentes sobre pallets al mayoreo',
+        elementosPersonalizados: [
+          {
+            pregunta: '¿Cómo se cotiza el envío foráneo?',
+            respuesta:
+              'Cotizamos con tu código postal, el volumen y peso aproximado de la tarima, y la fletera o transporte consolidado disponible para tu ruta. Conoces el costo estimado del flete antes de confirmar tu pago.',
+          },
+          {
+            pregunta: '¿Puedo pedir manifiesto exacto pieza por pieza?',
+            respuesta:
+              'Depende del origen y tipo de embarque. Cuando el lote no cuenta con manifiesto pieza por pieza, entregamos clasificación transparente por categoría, condición declarada y fotos y videos reales de la tarima física.',
+          },
+        ],
+      },
+      {
+        blockType: 'llamadoAccion',
+        encabezado: 'Cotiza tu pallet con fotos reales y flete a tu C.P.',
+        descripcion:
+          'Envíanos por WhatsApp tu categoría de interés, presupuesto aproximado y código postal. Te compartimos las tarimas disponibles hoy con evidencia real.',
+        botonTexto: 'Cotizar pallet por WhatsApp',
+        botonUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero cotizar un pallet al mayoreo. Categoría: ___. Presupuesto aproximado: ___. Código postal: ___.',
+        botonSecundarioTexto: 'Explorar catálogo de mayoreo',
+        botonSecundarioUrl: '/catalogo?modalidad=mayoreo',
+        tema: 'marino',
+      },
+    ],
+  },
+
+  'venta-menudeo': {
+    id: 'service-venta-menudeo',
+    title: 'Venta por Pieza (Menudeo)',
+    slug: 'venta-menudeo',
+    tipo: 'servicios',
+    mostrarEnMenu: false,
+    mostrarEnPie: true,
+    orden: 3,
+    summary:
+      'Compra artículos individuales de liquidación en tienda física, revisa su estado antes de pagar y valida demanda antes de escalar a tarima.',
+    meta: {
+      title: 'Venta por Pieza y Menudeo | Hamsco Store México',
+      description:
+        'Compra artículos individuales de liquidación en tienda física, revisa su estado antes de pagar y prueba rotación antes de dar el salto a tarima.',
+    },
+    secciones: [
+      {
+        blockType: 'portada',
+        etiqueta: 'Menudeo · Piso de venta físico',
+        encabezado: 'Compra por pieza en tienda física',
+        subtitulo:
+          'Ideal para consumo propio, surtido ágil o validación real de mercado: seleccionas cada artículo en persona antes de comprometer capital en un pallet completo.',
+        botonPrimarioTexto: 'Ver ubicación y horarios',
+        botonPrimarioUrl: '/contacto',
+        botonSecundarioTexto: 'Consultar novedades por WhatsApp',
+        botonSecundarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero confirmar horarios de tienda física y qué líneas llegaron esta semana para compra por pieza.',
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: 'Piso de venta abierto',
+        encabezado: 'Ventajas del piso de venta',
+        subtitulo:
+          'Compra con total confianza: ves el producto en tus manos, eliges solo lo que necesitas y pruebas el mercado a tu ritmo.',
+        elementos: [
+          {
+            etiqueta: 'Revisión directa',
+            titulo: 'Inspección física previa al pago',
+            descripcion:
+              'Verificas directamente empaque, accesorios y estado real de cada mercancía exhibida antes de pasar a caja, sin sorpresas al abrir en casa.',
+          },
+          {
+            etiqueta: 'Sin mínimos de volumen',
+            titulo: 'Rotación continua de saldos',
+            descripcion:
+              'Renovamos inventario constantemente en piso para que compres desde una pieza hasta un surtido ligero sin obligarte a adquirir tarima completa.',
+          },
+          {
+            etiqueta: 'Escalado inteligente',
+            titulo: 'Transición natural hacia mayoreo',
+            descripcion:
+              'Detecta con inversión controlada qué categorías se mueven más rápido en tu zona y da el salto a lotes cerrados cuando tengas demanda comprobada.',
+            enlaceTexto: 'Conocer Pallets al Mayoreo',
+            enlaceUrl: '/servicios/pallets-mayoreo',
+          },
+        ],
+      },
+      {
+        blockType: 'pasos',
+        etiqueta: 'Prepara tu visita',
+        encabezado: 'Qué llevar y considerar antes de visitarnos',
+        subtitulo:
+          'Tres puntos prácticos para aprovechar mejor tu recorrido en tienda física y agilizar tu compra en caja.',
+        elementos: [
+          {
+            numero: '01',
+            titulo: 'Horarios vigentes de atención',
+            descripcion:
+              'Confirma nuestros horarios actualizados antes de trasladarte; en días de llegada de nuevos embarques la rotación en piso suele ser más dinámica.',
+          },
+          {
+            numero: '02',
+            titulo: 'Formas de pago autorizadas',
+            descripcion:
+              'Verifica previamente los métodos de pago activos en piso (efectivo, transferencia o terminal bancaria) y si requieres comprobante fiscal.',
+          },
+          {
+            numero: '03',
+            titulo: 'Política de revisión en caja',
+            descripcion:
+              'Toda pieza de liquidación o saldo se valida contigo directamente en mostrador antes de cobrar; una vez revisada aplican las condiciones de venta de liquidación.',
+          },
+        ],
+      },
+      {
+        blockType: 'llamadoAccion',
+        encabezado: 'Planea tu visita a nuestro piso de venta',
+        descripcion:
+          'Consulta la ubicación exacta, horarios vigentes y canales directos de atención para resolver cualquier duda antes de venir.',
+        botonTexto: 'Ver ubicación y horarios',
+        botonUrl: '/contacto',
+        botonSecundarioTexto: 'Preguntar por WhatsApp',
+        botonSecundarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, me gustaría confirmar ubicación y horarios de tienda física para compra por pieza.',
+        tema: 'claro',
+      },
+    ],
+  },
+
+  'catalogo-multisectorial': {
+    id: 'service-catalogo-multisectorial',
+    title: 'Catálogo Multisectorial',
+    slug: 'catalogo-multisectorial',
+    tipo: 'servicios',
+    mostrarEnMenu: false,
+    mostrarEnPie: true,
+    orden: 4,
+    summary:
+      'Hogar, cocina, tecnología, belleza, moda, mascotas y oficina en lotes de liquidación y piso de venta con rotación semanal por temporada.',
+    meta: {
+      title: 'Categorías de Alta Rotación al Mayoreo | Hamsco Store',
+      description:
+        'Hogar, cocina, tecnología, belleza, moda, mascotas y oficina en lotes de liquidación y piso de venta. Consulta rotación por temporada.',
+    },
+    secciones: [
+      {
+        blockType: 'portada',
+        etiqueta: 'Mix comercial · Rotación semanal',
+        encabezado: 'Categorías disponibles en lotes y tienda',
+        subtitulo:
+          'La mezcla cambia conforme entran nuevos embarques y campañas comerciales; estos son los rubros clave que sostienen la mayor parte de la demanda en mayoreo y menudeo.',
+        botonPrimarioTexto: 'Preguntar disponibilidad de esta semana',
+        botonPrimarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero preguntar la disponibilidad de esta semana en categorías de alta rotación (hogar, tecnología, belleza, moda o mascotas).',
+        botonSecundarioTexto: 'Explorar lotes activos',
+        botonSecundarioUrl: '/catalogo',
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: 'Líneas de producto',
+        encabezado: 'Rubros de mayor salida en pallets y piso de venta',
+        subtitulo:
+          'Combina líneas de desplazamiento estable con surtidos de temporada para mantener flujo constante durante todo el año.',
+        elementos: [
+          {
+            etiqueta: 'Demanda constante',
+            titulo: 'Hogar y cocina',
+            descripcion:
+              'Utensilios, baterías de cocina, organización, cafetería, pequeños electrodomésticos y textiles con alta recompra en tiendas físicas y en línea.',
+            enlaceTexto: 'Ver lotes de hogar',
+            enlaceUrl: '/catalogo?categoria=hogar',
+          },
+          {
+            etiqueta: 'Alto atractivo',
+            titulo: 'Tecnología y accesorios',
+            descripcion:
+              'Audio, cargadores, cables, periféricos, iluminación y gadgets de uso diario muy buscados en Marketplace, redes sociales y venta directa.',
+            enlaceTexto: 'Ver lotes de tecnología',
+            enlaceUrl: '/catalogo?categoria=tecnologia',
+          },
+          {
+            etiqueta: 'Rotación ágil',
+            titulo: 'Belleza y cuidado personal',
+            descripcion:
+              'Herramientas de estilizado, higiene, organización cosmética y artículos para rutinas diarias con excelente relación volumen-margen.',
+            enlaceTexto: 'Ver lotes de belleza',
+            enlaceUrl: '/catalogo?categoria=belleza',
+          },
+          {
+            etiqueta: 'Picos estacionales',
+            titulo: 'Moda y temporada',
+            descripcion:
+              'Prendas, calzado y mercancía alineada a campañas clave como regreso a clases, verano, buen fin y temporada decembrina.',
+            enlaceTexto: 'Ver lotes mixtos',
+            enlaceUrl: '/catalogo?categoria=mixtos',
+          },
+          {
+            etiqueta: 'Nichos fieles',
+            titulo: 'Mascotas y oficina',
+            descripcion:
+              'Accesorios y juguetes para mascotas, mochilas, organización de escritorio y papelería con salida constante en bazares y comercios locales.',
+            enlaceTexto: 'Ver lotes de mascotas',
+            enlaceUrl: '/catalogo?categoria=mascotas',
+          },
+        ],
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: 'Elige tu siguiente paso',
+        encabezado: '¿Prefieres tarima cerrada o combinar categorías?',
+        subtitulo:
+          'Conecta el catálogo multisectorial con la modalidad de compra que mejor respalde tu estrategia comercial.',
+        elementos: [
+          {
+            etiqueta: 'Volumen directo',
+            titulo: 'Pallets cerrados al mayoreo',
+            descripcion:
+              'Si buscas tarima completa de Costco, Amazon o Walmart con fotos reales previas y cotización de flete a tu código postal, revisa nuestra modalidad de mayoreo.',
+            enlaceTexto: 'Ir a Pallets al Mayoreo',
+            enlaceUrl: '/servicios/pallets-mayoreo',
+          },
+          {
+            etiqueta: 'Mezcla estratégica',
+            titulo: 'Asesoría para mezclar categorías',
+            descripcion:
+              'Si estás definiendo tu primer surtido y quieres balancear rubros según presupuesto, temporada y canal de venta, te acompañamos paso a paso.',
+            enlaceTexto: 'Ir a Asesoría para Emprendedores',
+            enlaceUrl: '/servicios/asesoria-emprendedores',
+          },
+        ],
+      },
+      {
+        blockType: 'llamadoAccion',
+        encabezado: 'Consulta qué categorías llegaron esta semana',
+        descripcion:
+          'El surtido cambia con cada embarque. Escríbenos por WhatsApp y recibe el panorama actualizado de líneas disponibles en tarima y piso de venta.',
+        botonTexto: 'Preguntar disponibilidad de esta semana',
+        botonUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero preguntar la disponibilidad de esta semana por categoría en pallets y tienda física.',
+        botonSecundarioTexto: 'Ver catálogo completo',
+        botonSecundarioUrl: '/catalogo',
+        tema: 'marino',
+      },
+    ],
+  },
+
+  'asesoria-emprendedores': {
+    id: 'service-asesoria-emprendedores',
+    title: 'Asesoría para Emprendedores',
+    slug: 'asesoria-emprendedores',
+    tipo: 'servicios',
+    mostrarEnMenu: false,
+    mostrarEnPie: true,
+    orden: 5,
+    summary:
+      'Acompañamiento práctico para revendedores: elige tu primer lote según presupuesto, canal de venta, flete y protocolo de recepción en México.',
+    meta: {
+      title: 'Asesoría para Revendedores de Pallets | Hamsco Store',
+      description:
+        'Acompañamiento para elegir tu primer lote de liquidación según presupuesto, canal de venta y flete en México.',
+    },
+    secciones: [
+      {
+        blockType: 'portada',
+        etiqueta: 'Acompañamiento comercial · Revendedores',
+        encabezado: 'Asesoría para elegir tu primer lote y escalar',
+        subtitulo:
+          'Te ayudamos a calcular el desembolso real —lote, flete y margen de merma— para evitar compras desalineadas con tu canal de salida y construir una reventa sostenible.',
+        botonPrimarioTexto: 'Agendar asesoría por WhatsApp',
+        botonPrimarioUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero agendar una asesoría para elegir mi primer lote. Canal de venta: ___. Presupuesto aproximado: ___. Código postal: ___.',
+        botonSecundarioTexto: 'Ver todas las modalidades',
+        botonSecundarioUrl: '/servicios',
+      },
+      {
+        blockType: 'pasos',
+        etiqueta: 'Qué revisamos contigo',
+        encabezado: 'Puntos de revisión en tu consulta',
+        subtitulo:
+          'Aterrizamos decisiones clave con números claros antes de que comprometas tu capital en un primer embarque.',
+        elementos: [
+          {
+            numero: '01',
+            titulo: 'Tu canal de venta principal',
+            descripcion:
+              'Evaluamos si vendes en tienda local, tianguis, Facebook Marketplace, grupos de WhatsApp o e-commerce para elegir categorías con el tamaño, ticket y demanda ideales para ese canal.',
+          },
+          {
+            numero: '02',
+            titulo: 'Presupuesto total y recuperación de efectivo',
+            descripcion:
+              'Contrastamos tu inversión total (mercancía + flete a tu C.P. + reserva natural de merma) frente a tus tiempos objetivo de recuperación para cuidar tu flujo de caja.',
+          },
+          {
+            numero: '03',
+            titulo: 'Protocolo de recepción y control de entrega',
+            descripcion:
+              'Te guiamos en buenas prácticas al recibir tu pedido: grabación continua al abrir el emplaye, separación rápida por estado de cada pieza y reporte inmediato a la fletera ante cualquier daño de transporte.',
+          },
+        ],
+      },
+      {
+        blockType: 'pilares',
+        etiqueta: 'Rutas para avanzar',
+        encabezado: 'Opciones complementarias para dar el siguiente paso',
+        elementos: [
+          {
+            etiqueta: 'Validación rápida',
+            titulo: 'Empezar probando por pieza',
+            descripcion:
+              'Si prefieres validar demanda local con inversión menor antes de subir a tarima, selecciona artículos directamente en piso de venta.',
+            enlaceTexto: 'Ver Venta por Pieza',
+            enlaceUrl: '/servicios/venta-menudeo',
+          },
+          {
+            etiqueta: 'Rotación por rubro',
+            titulo: 'Definir tu mezcla de categorías',
+            descripcion:
+              'Revisa las cinco líneas con mayor desplazamiento para balancear consumo diario con campañas de temporada.',
+            enlaceTexto: 'Ver Catálogo Multisectorial',
+            enlaceUrl: '/servicios/catalogo-multisectorial',
+          },
+          {
+            etiqueta: 'Volumen mayoreo',
+            titulo: 'Cotizar tu primer pallet completo',
+            descripcion:
+              'Conoce el proceso de evidencia visual previa, orígenes disponibles y cotización de flete a tu código postal.',
+            enlaceTexto: 'Ver Pallets al Mayoreo',
+            enlaceUrl: '/servicios/pallets-mayoreo',
+          },
+        ],
+      },
+      {
+        blockType: 'llamadoAccion',
+        encabezado: 'Agenda tu asesoría y haz tu primera compra con criterio',
+        descripcion:
+          'Compártenos tu ciudad, canal de venta y rango de inversión por WhatsApp. Te orientamos sin rodeos para elegir el lote correcto y escalar a tu ritmo.',
+        botonTexto: 'Agendar asesoría por WhatsApp',
+        botonUrl: 'whatsapp',
+        mensajeWhatsapp:
+          'Hola Hamsco, quiero agendar una asesoría para revendedores. Mi canal de venta es ___, mi presupuesto estimado es ___ y mi C.P. es ___.',
+        botonSecundarioTexto: 'Enviar solicitud en cotizador',
+        botonSecundarioUrl: '/cotizar',
+        tema: 'marino',
+      },
+    ],
   },
 }

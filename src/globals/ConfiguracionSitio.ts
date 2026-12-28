@@ -94,7 +94,7 @@ export const ConfiguracionSitio: GlobalConfig = {
           name: 'correo',
           label: 'Correo de contacto',
           type: 'email',
-          defaultValue: 'ventas@hamsco.mx',
+          defaultValue: 'ventas@hamsco.com.mx',
         },
       ],
     },
@@ -116,20 +116,73 @@ export const ConfiguracionSitio: GlobalConfig = {
       ],
     },
     {
+      name: 'gtagId',
+      label: 'Google Tag / Analytics (gtag ID)',
+      type: 'text',
+      defaultValue: '',
+      admin: {
+        placeholder: 'G-XXXXXXXXXX',
+        description:
+          'ID de medición de Google Analytics / Google Ads / Tag Manager (ej. G-XXXXXXXXXX, AW-XXXXXXXXX o GTM-XXXXXXX). Se carga mediante c15t solo con consentimiento del usuario.',
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value }) => (typeof value === 'string' ? value.trim() : value),
+        ],
+      },
+      validate: (value: unknown) => {
+        if (value === null || value === undefined || value === '') return true
+        if (typeof value !== 'string') return 'Ingresa un ID de Google Tag válido.'
+        const trimmed = value.trim()
+        if (!trimmed) return true
+        return /^(G|AW|DC|GT|GTM)-[A-Z0-9]+$/i.test(trimmed)
+          ? true
+          : 'Formato inválido. Usa un ID como G-XXXXXXXXXX, AW-XXXXXXXXX o GTM-XXXXXXX.'
+      },
+    },
+    {
       name: 'redesSociales',
-      label: 'Redes sociales',
+      label: 'Redes sociales y ubicaciones',
       type: 'array',
+      labels: {
+        singular: 'Red social / enlace',
+        plural: 'Redes sociales y enlaces',
+      },
+      admin: {
+        description:
+          'Añade, reordena o elimina redes sociales, Google My Business, Maps u otros enlaces visibles en el sitio.',
+      },
       fields: [
         {
-          name: 'plataforma',
-          label: 'Plataforma',
-          type: 'select',
-          required: true,
-          options: [
-            { label: 'Facebook', value: 'facebook' },
-            { label: 'Instagram', value: 'instagram' },
-            { label: 'TikTok', value: 'tiktok' },
-            { label: 'YouTube', value: 'youtube' },
+          type: 'row',
+          fields: [
+            {
+              name: 'plataforma',
+              label: 'Plataforma',
+              type: 'select',
+              required: true,
+              options: [
+                { label: 'Instagram', value: 'instagram' },
+                { label: 'Facebook', value: 'facebook' },
+                { label: 'TikTok', value: 'tiktok' },
+                { label: 'Google My Business', value: 'google-business' },
+                { label: 'Maps', value: 'google-maps' },
+                { label: 'YouTube', value: 'youtube' },
+                { label: 'WhatsApp', value: 'whatsapp' },
+                { label: 'LinkedIn', value: 'linkedin' },
+                { label: 'X (Twitter)', value: 'x' },
+                { label: 'Otra red / enlace', value: 'otra' },
+              ],
+            },
+            {
+              name: 'etiqueta',
+              label: 'Nombre visible (opcional)',
+              type: 'text',
+              admin: {
+                description:
+                  'Si se deja vacío se usa el nombre de la plataforma seleccionada.',
+              },
+            },
           ],
         },
         {
@@ -137,6 +190,24 @@ export const ConfiguracionSitio: GlobalConfig = {
           label: 'URL',
           type: 'text',
           required: true,
+          hooks: {
+            beforeValidate: [
+              ({ value }) => (typeof value === 'string' ? value.trim() : value),
+            ],
+          },
+          validate: (value: unknown) => {
+            if (typeof value !== 'string' || !value.trim()) {
+              return 'Ingresa una URL válida.'
+            }
+            try {
+              const parsed = new URL(value.trim())
+              return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+                ? true
+                : 'La URL debe comenzar con https:// o http://.'
+            } catch {
+              return 'Ingresa una URL válida (ej. https://www.instagram.com/hamscostore/).'
+            }
+          },
         },
       ],
     },

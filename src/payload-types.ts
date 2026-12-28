@@ -249,6 +249,8 @@ export interface Multimedia {
    */
   textoAlt: string;
   pieDeFoto?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -387,7 +389,7 @@ export interface PreguntasFrecuente {
   createdAt: string;
 }
 /**
- * Administra portada (slug: "inicio"), páginas informativas y documentos legales (tipo: "legal").
+ * Construye páginas (Inicio, Nosotros, Servicios, Contacto y Legal) arrastrando secciones.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "paginas".
@@ -396,19 +398,64 @@ export interface Pagina {
   id: number;
   titulo: string;
   resumen?: string | null;
-  portada?: {
-    etiqueta?: string | null;
-    encabezado?: string | null;
-    subtitulo?: string | null;
-    botonPrimarioTexto?: string | null;
-    botonPrimarioUrl?: string | null;
-    botonSecundarioTexto?: string | null;
-    botonSecundarioUrl?: string | null;
-    imagen?: (number | null) | Multimedia;
-  };
-  bloques?:
+  /**
+   * Agrega, reordena y edita libremente las secciones que componen el contenido de la página.
+   */
+  secciones?:
     | (
         | {
+            etiqueta?: string | null;
+            encabezado: string;
+            subtitulo?: string | null;
+            botonPrimarioTexto?: string | null;
+            botonPrimarioUrl?: string | null;
+            botonSecundarioTexto?: string | null;
+            botonSecundarioUrl?: string | null;
+            /**
+             * Se usa cuando alguno de los botones apunta a "whatsapp". Si queda vacío, se usa el mensaje global.
+             */
+            mensajeWhatsapp?: string | null;
+            imagen?: (number | null) | Multimedia;
+            /**
+             * Agrega y reordena bloques opcionales de portada (puntos destacados, accesos rápidos, indicador de scroll o pie de imagen). Si queda vacío, no se muestra texto adicional.
+             */
+            elementosPortada?:
+              | (
+                  | {
+                      texto: string;
+                      id?: string | null;
+                      blockName?: string | null;
+                      blockType: 'destacado';
+                    }
+                  | {
+                      etiqueta: string;
+                      url: string;
+                      id?: string | null;
+                      blockName?: string | null;
+                      blockType: 'accesoRapido';
+                    }
+                  | {
+                      texto: string;
+                      id?: string | null;
+                      blockName?: string | null;
+                      blockType: 'indicadorScroll';
+                    }
+                  | {
+                      textoIzquierda: string;
+                      textoDerecha?: string | null;
+                      id?: string | null;
+                      blockName?: string | null;
+                      blockType: 'pieImagen';
+                    }
+                )[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'portada';
+          }
+        | {
+            encabezado?: string | null;
+            estilo?: ('normal' | 'aviso') | null;
             cuerpo: {
               root: {
                 type: string;
@@ -441,11 +488,16 @@ export interface Pagina {
             blockType: 'metricas';
           }
         | {
+            etiqueta?: string | null;
             encabezado?: string | null;
+            subtitulo?: string | null;
             elementos?:
               | {
+                  etiqueta?: string | null;
                   titulo: string;
                   descripcion: string;
+                  enlaceTexto?: string | null;
+                  enlaceUrl?: string | null;
                   id?: string | null;
                 }[]
               | null;
@@ -454,7 +506,9 @@ export interface Pagina {
             blockType: 'pilares';
           }
         | {
+            etiqueta?: string | null;
             encabezado?: string | null;
+            subtitulo?: string | null;
             elementos?:
               | {
                   numero?: string | null;
@@ -468,16 +522,57 @@ export interface Pagina {
             blockType: 'pasos';
           }
         | {
+            etiqueta?: string | null;
+            encabezado: string;
+            subtitulo?: string | null;
+            soloDestacados?: boolean | null;
+            limite?: number | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'lotesDestacados';
+          }
+        | {
+            etiqueta?: string | null;
+            encabezado: string;
+            limite?: number | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'testimonios';
+          }
+        | {
+            etiqueta?: string | null;
+            encabezado: string;
+            tema?: ('todos' | 'compras' | 'envios' | 'pagos' | 'garantia') | null;
+            limite?: number | null;
+            /**
+             * Si agregas preguntas aquí, se mostrarán en lugar de consultar las preguntas globales.
+             */
+            elementosPersonalizados?:
+              | {
+                  pregunta: string;
+                  respuesta: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'preguntasFrecuentes';
+          }
+        | {
             encabezado: string;
             descripcion?: string | null;
             botonTexto?: string | null;
             botonUrl?: string | null;
+            botonSecundarioTexto?: string | null;
+            botonSecundarioUrl?: string | null;
+            mensajeWhatsapp?: string | null;
             tema?: ('marino' | 'claro') | null;
             id?: string | null;
             blockName?: string | null;
             blockType: 'llamadoAccion';
           }
         | {
+            etiqueta?: string | null;
             encabezado?: string | null;
             introduccion?: string | null;
             formulario: number | Form;
@@ -492,7 +587,7 @@ export interface Pagina {
    */
   generateSlug?: boolean | null;
   slug: string;
-  tipo: 'general' | 'legal';
+  tipo: 'inicio' | 'nosotros' | 'servicios' | 'contacto' | 'legal';
   mostrarEnMenu?: boolean | null;
   mostrarEnPie?: boolean | null;
   orden?: number | null;
@@ -1333,6 +1428,8 @@ export interface CategoriasSelect<T extends boolean = true> {
 export interface MultimediaSelect<T extends boolean = true> {
   textoAlt?: T;
   pieDeFoto?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1433,24 +1530,63 @@ export interface PreguntasFrecuentesSelect<T extends boolean = true> {
 export interface PaginasSelect<T extends boolean = true> {
   titulo?: T;
   resumen?: T;
-  portada?:
+  secciones?:
     | T
     | {
-        etiqueta?: T;
-        encabezado?: T;
-        subtitulo?: T;
-        botonPrimarioTexto?: T;
-        botonPrimarioUrl?: T;
-        botonSecundarioTexto?: T;
-        botonSecundarioUrl?: T;
-        imagen?: T;
-      };
-  bloques?:
-    | T
-    | {
+        portada?:
+          | T
+          | {
+              etiqueta?: T;
+              encabezado?: T;
+              subtitulo?: T;
+              botonPrimarioTexto?: T;
+              botonPrimarioUrl?: T;
+              botonSecundarioTexto?: T;
+              botonSecundarioUrl?: T;
+              mensajeWhatsapp?: T;
+              imagen?: T;
+              elementosPortada?:
+                | T
+                | {
+                    destacado?:
+                      | T
+                      | {
+                          texto?: T;
+                          id?: T;
+                          blockName?: T;
+                        };
+                    accesoRapido?:
+                      | T
+                      | {
+                          etiqueta?: T;
+                          url?: T;
+                          id?: T;
+                          blockName?: T;
+                        };
+                    indicadorScroll?:
+                      | T
+                      | {
+                          texto?: T;
+                          id?: T;
+                          blockName?: T;
+                        };
+                    pieImagen?:
+                      | T
+                      | {
+                          textoIzquierda?: T;
+                          textoDerecha?: T;
+                          id?: T;
+                          blockName?: T;
+                        };
+                  };
+              id?: T;
+              blockName?: T;
+            };
         contenido?:
           | T
           | {
+              encabezado?: T;
+              estilo?: T;
               cuerpo?: T;
               id?: T;
               blockName?: T;
@@ -1471,12 +1607,17 @@ export interface PaginasSelect<T extends boolean = true> {
         pilares?:
           | T
           | {
+              etiqueta?: T;
               encabezado?: T;
+              subtitulo?: T;
               elementos?:
                 | T
                 | {
+                    etiqueta?: T;
                     titulo?: T;
                     descripcion?: T;
+                    enlaceTexto?: T;
+                    enlaceUrl?: T;
                     id?: T;
                   };
               id?: T;
@@ -1485,13 +1626,52 @@ export interface PaginasSelect<T extends boolean = true> {
         pasos?:
           | T
           | {
+              etiqueta?: T;
               encabezado?: T;
+              subtitulo?: T;
               elementos?:
                 | T
                 | {
                     numero?: T;
                     titulo?: T;
                     descripcion?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        lotesDestacados?:
+          | T
+          | {
+              etiqueta?: T;
+              encabezado?: T;
+              subtitulo?: T;
+              soloDestacados?: T;
+              limite?: T;
+              id?: T;
+              blockName?: T;
+            };
+        testimonios?:
+          | T
+          | {
+              etiqueta?: T;
+              encabezado?: T;
+              limite?: T;
+              id?: T;
+              blockName?: T;
+            };
+        preguntasFrecuentes?:
+          | T
+          | {
+              etiqueta?: T;
+              encabezado?: T;
+              tema?: T;
+              limite?: T;
+              elementosPersonalizados?:
+                | T
+                | {
+                    pregunta?: T;
+                    respuesta?: T;
                     id?: T;
                   };
               id?: T;
@@ -1504,6 +1684,9 @@ export interface PaginasSelect<T extends boolean = true> {
               descripcion?: T;
               botonTexto?: T;
               botonUrl?: T;
+              botonSecundarioTexto?: T;
+              botonSecundarioUrl?: T;
+              mensajeWhatsapp?: T;
               tema?: T;
               id?: T;
               blockName?: T;
@@ -1511,6 +1694,7 @@ export interface PaginasSelect<T extends boolean = true> {
         formulario?:
           | T
           | {
+              etiqueta?: T;
               encabezado?: T;
               introduccion?: T;
               formulario?: T;
@@ -1983,9 +2167,30 @@ export interface ConfiguracionSitio {
   correo?: string | null;
   direccionAlmacen?: string | null;
   horarioAtencion?: string | null;
+  /**
+   * ID de medición de Google Analytics / Google Ads / Tag Manager (ej. G-XXXXXXXXXX, AW-XXXXXXXXX o GTM-XXXXXXX). Se carga mediante c15t solo con consentimiento del usuario.
+   */
+  gtagId?: string | null;
+  /**
+   * Añade, reordena o elimina redes sociales, Google My Business, Maps u otros enlaces visibles en el sitio.
+   */
   redesSociales?:
     | {
-        plataforma: 'facebook' | 'instagram' | 'tiktok' | 'youtube';
+        plataforma:
+          | 'instagram'
+          | 'facebook'
+          | 'tiktok'
+          | 'google-business'
+          | 'google-maps'
+          | 'youtube'
+          | 'whatsapp'
+          | 'linkedin'
+          | 'x'
+          | 'otra';
+        /**
+         * Si se deja vacío se usa el nombre de la plataforma seleccionada.
+         */
+        etiqueta?: string | null;
         url: string;
         id?: string | null;
       }[]
@@ -2009,10 +2214,12 @@ export interface ConfiguracionSitioSelect<T extends boolean = true> {
   correo?: T;
   direccionAlmacen?: T;
   horarioAtencion?: T;
+  gtagId?: T;
   redesSociales?:
     | T
     | {
         plataforma?: T;
+        etiqueta?: T;
         url?: T;
         id?: T;
       };
