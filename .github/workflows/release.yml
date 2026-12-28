@@ -1,0 +1,50 @@
+name: Versionado automático
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versionar:
+    name: Versionar y publicar release
+    runs-on: ubuntu-latest
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !startsWith(github.event.head_commit.message, 'chore(release):') &&
+      github.actor != 'github-actions[bot]'
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar herramientas de versionado
+        run: |
+          mkdir -p /tmp/semantic-release
+          npm --prefix /tmp/semantic-release install --no-audit --no-fund \
+            semantic-release@24 \
+            @semantic-release/changelog@6 \
+            @semantic-release/git@10 \
+            conventional-changelog-conventionalcommits@8
+          ln -s /tmp/semantic-release/node_modules node_modules
+
+      - name: Ejecutar versionado semántico
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: /tmp/semantic-release/node_modules/.bin/semantic-release
