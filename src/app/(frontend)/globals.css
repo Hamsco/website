@@ -26,9 +26,14 @@
   --hamsco-amber-soft: #FCD478;
   --hamsco-amber-deep: #B45404;
   --hamsco-blue-slate: #587CB4;
+  /* Variante WCAG AA (>= 6.0:1 sobre blanco/canvas y texto blanco sobre fondo slate) */
+  --hamsco-blue-slate-text: #3E5F94;
   --hamsco-sand: #D9C2BC;
+  /* Borde interactivo WCAG 1.4.11 (>= 3.5:1 sobre blanco/canvas) */
+  --hamsco-control-border: #8E827A;
 
-  /* Superficies y texto */
+  /* Canvas neutro y superficies */
+  --hamsco-canvas: #FAF8F5;
   --hamsco-surface: #FFFFFF;
   --hamsco-surface-warm: #FFFDF9;
   --hamsco-ink: #3E3A36;
@@ -36,31 +41,46 @@
   --hamsco-ink-muted: #5F5A54;
   --hamsco-navy-grad: linear-gradient(135deg, #005A8D 0%, #162044 100%);
 
-  /* Conversión WhatsApp */
-  --hamsco-whatsapp: #25D366;
-  --hamsco-whatsapp-deep: #128C7E;
+  /* Conversión WhatsApp (contraste WCAG AA >= 5.4:1 con texto blanco) */
+  --hamsco-whatsapp: #157A3D;
+  --hamsco-whatsapp-deep: #126B35;
 
   /* Tipografía */
   --font-display: "Gotham Black", var(--font-montserrat), var(--font-inter), system-ui, sans-serif;
   --font-body: "Gotham Book", var(--font-inter), system-ui, sans-serif;
 
-  /* Layout y radios */
+  /* Layout y radios (DESIGN.md §5: 75rem = 1200px) */
   --container-max: 75rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;
+  --radius-lg: 1rem;
   --radius-pill: 9999px;
-  --shadow-soft: 0 4px 20px rgba(62, 58, 54, 0.06);
+  --hamsco-header-h: 74px;
 
-  /* Reglas de logo */
-  --logo-min-h: 72px;
-  --logo-ratio: 22 / 6.5;
+  /* Elevación sutil y cálida alineada a DESIGN.md §5 */
+  --shadow-clay-hover: 0 10px 24px -4px rgba(62, 58, 54, 0.11);
+  --shadow-dock: 0 -6px 20px -4px rgba(62, 58, 54, 0.1);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --hamsco-header-h: 82px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --hamsco-header-h: 92px;
+  }
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
+    overscroll-behavior-y: none;
+    overflow-x: clip;
     color: var(--hamsco-ink);
-    background-color: var(--hamsco-surface);
+    background-color: var(--hamsco-canvas);
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.6;
@@ -68,9 +88,15 @@
 
   body {
     margin: 0;
+    overflow-x: clip;
     color: var(--hamsco-ink);
-    background-color: var(--hamsco-surface);
+    background-color: var(--hamsco-canvas);
     -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--hamsco-amber-soft);
+    color: var(--hamsco-ink-strong);
   }
 
   h1,
@@ -79,24 +105,25 @@
   h4 {
     font-family: var(--font-display);
     color: var(--hamsco-ink-strong);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   h1 {
-    font-size: clamp(1.875rem, 3.2vw, 3.125rem);
-    line-height: 1.1;
+    font-size: clamp(1.85rem, 3.1vw, 3.125rem);
+    line-height: 1.08;
     font-weight: 900;
   }
 
   h2 {
-    font-size: clamp(1.5rem, 2.4vw, 2.25rem);
-    line-height: 1.2;
+    font-size: clamp(1.45rem, 2.3vw, 2.15rem);
+    line-height: 1.18;
     font-weight: 900;
   }
 
   h3 {
-    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
-    line-height: 1.3;
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+    line-height: 1.28;
     font-weight: 900;
   }
 
@@ -105,7 +132,14 @@
   textarea:focus-visible,
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--hamsco-blue-slate);
+    outline: 2px solid var(--hamsco-blue-slate-text);
+    outline-offset: 2px;
+  }
+
+  .hamsco-navy-surface a:focus-visible,
+  .hamsco-navy-surface button:focus-visible,
+  .hamsco-navy-surface input:focus-visible {
+    outline: 2px solid var(--hamsco-amber-soft);
     outline-offset: 2px;
   }
 }
@@ -119,17 +153,23 @@
 
 @media (min-width: 768px) {
   .hamsco-container {
+    padding-inline: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hamsco-container {
     padding-inline: 2rem;
   }
 }
 
 .hamsco-section {
-  padding-block: 3.25rem;
+  padding-block: 3rem;
 }
 
 @media (min-width: 768px) {
   .hamsco-section {
-    padding-block: 5rem;
+    padding-block: 4.5rem;
   }
 }
 
@@ -137,35 +177,94 @@
   background-color: var(--hamsco-surface-warm);
 }
 
+.hamsco-section-white {
+  background-color: var(--hamsco-surface);
+}
+
 .hamsco-navy-surface {
   background: var(--hamsco-navy-grad);
   color: #ffffff;
 }
 
+/* Tarjeta interactiva (solo para tarjetas con enlace principal o acción directa) */
 .hamsco-card {
   background-color: var(--hamsco-surface);
   border: 1px solid var(--hamsco-sand);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hamsco-card:hover {
+  border-color: rgba(180, 84, 4, 0.55);
+  box-shadow: var(--shadow-clay-hover);
+  transform: translateY(-2px);
+}
+
+/* Contenedor estático sin elevación engañosa al pasar el cursor */
+.hamsco-card-static {
+  background-color: var(--hamsco-surface);
+  border: 1px solid var(--hamsco-sand);
+  border-radius: var(--radius-md);
+}
+
+/* Píldoras interactivas con borde >= 3.5:1 (WCAG 1.4.11) */
+.hamsco-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--hamsco-surface);
+  color: var(--hamsco-ink-strong);
+  border: 1px solid var(--hamsco-control-border);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.hamsco-pill:hover {
   border-color: var(--hamsco-amber-deep);
+  background-color: #fffaf0;
+}
+
+.hamsco-pill-active {
+  background-color: var(--hamsco-amber-soft);
+  border-color: var(--hamsco-amber-deep);
+  color: var(--hamsco-ink-strong);
+  font-weight: 700;
 }
 
 .hamsco-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.25rem 0.75rem;
+  padding: 0.25rem 0.7rem;
   border-radius: var(--radius-pill);
   background-color: var(--hamsco-amber-soft);
   color: var(--hamsco-ink-strong);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 0.75rem;
-  line-height: 1.4;
-  font-weight: 900;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.hamsco-badge-slate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--hamsco-blue-slate-text);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 700;
 }
 
 .hamsco-btn-whatsapp {
@@ -173,22 +272,22 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
+  padding: 0.8rem 1.4rem;
   border-radius: var(--radius-sm);
-  background-color: var(--hamsco-whatsapp-deep);
+  background-color: var(--hamsco-whatsapp);
   color: #ffffff;
-  font-family: var(--font-display);
-  font-weight: 900;
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 0.9375rem;
   line-height: 1.2;
   text-decoration: none;
-  border: none;
+  border: 1px solid #0e582b;
   cursor: pointer;
   transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .hamsco-btn-whatsapp:hover {
-  background-color: #0e7065;
+  background-color: var(--hamsco-whatsapp-deep);
   transform: translateY(-1px);
 }
 
@@ -197,23 +296,47 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
+  padding: 0.8rem 1.4rem;
   border-radius: var(--radius-sm);
   background-color: var(--hamsco-amber);
   color: var(--hamsco-ink-strong);
-  font-family: var(--font-display);
-  font-weight: 900;
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 0.9375rem;
   line-height: 1.2;
   text-decoration: none;
-  border: 2px solid var(--hamsco-amber);
+  border: 1px solid #c97f00;
   cursor: pointer;
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
 .hamsco-btn-primary:hover {
-  background-color: #e89b00;
+  background-color: #f09e00;
   border-color: var(--hamsco-amber-deep);
+  transform: translateY(-1px);
+}
+
+.hamsco-btn-slate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.15rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--hamsco-blue-slate-text);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-decoration: none;
+  border: 1px solid #2e4a77;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.hamsco-btn-slate:hover {
+  background-color: #345282;
   transform: translateY(-1px);
 }
 
@@ -222,32 +345,34 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
+  padding: 0.8rem 1.4rem;
   border-radius: var(--radius-sm);
-  background-color: transparent;
+  background-color: var(--hamsco-surface);
   color: var(--hamsco-ink-strong);
-  font-family: var(--font-display);
-  font-weight: 900;
+  font-family: var(--font-body);
+  font-weight: 700;
   font-size: 0.9375rem;
   line-height: 1.2;
   text-decoration: none;
   border: 2px solid var(--hamsco-amber-deep);
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .hamsco-btn-outline:hover {
   background-color: var(--hamsco-amber-soft);
+  transform: translateY(-1px);
 }
 
 .hamsco-link {
-  color: var(--hamsco-blue-slate);
-  font-family: var(--font-display);
-  font-weight: 900;
+  color: var(--hamsco-blue-slate-text);
+  font-family: var(--font-body);
+  font-weight: 700;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  text-underline-offset: 3px;
 }
 
 .hamsco-link:hover {
@@ -256,13 +381,38 @@
 
 .hamsco-input {
   width: 100%;
-  padding: 0.75rem 0.9rem;
+  padding: 0.725rem 0.95rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--hamsco-sand);
+  border: 1px solid var(--hamsco-control-border);
   background-color: var(--hamsco-surface);
   color: var(--hamsco-ink-strong);
   font-family: var(--font-body);
   font-size: 0.95rem;
+  caret-color: var(--hamsco-amber-deep);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.hamsco-input:focus {
+  border-color: var(--hamsco-blue-slate-text);
+  box-shadow: 0 0 0 3px rgba(62, 95, 148, 0.18);
+}
+
+.hamsco-input[aria-invalid="true"] {
+  border-color: var(--hamsco-amber-deep);
+  background-color: #fffbf4;
+}
+
+/* Strip horizontal táctil con snap en móvil */
+.hamsco-snap-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.hamsco-snap-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .tabular-nums {
@@ -271,4 +421,422 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+/* ==========================================================================
+   Animación oficial del isotipo SVG HAMSCO® y sistema de loader
+   ========================================================================== */
+
+.hamsco-logo-animated .hamsco-anim-chassis {
+  transform-origin: 42px 76px;
+  animation: hamsco-cart-bounce 0.78s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-hamster {
+  transform-origin: 41px 52px;
+  animation: hamsco-hamster-bob 0.78s cubic-bezier(0.45, 0.05, 0.55, 0.95) -0.11s infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-eyes {
+  transform-origin: 44.5px 22.6px;
+  animation: hamsco-eyes-blink 3.4s ease-in-out infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-bag {
+  transform-origin: 40px 38px;
+  animation: hamsco-bag-sway 0.78s ease-in-out -0.18s infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-wheel-l {
+  transform-origin: 18.8px 90px;
+  animation: hamsco-wheel-ccw 0.78s linear infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-wheel-r {
+  transform-origin: 52.3px 90px;
+  animation: hamsco-wheel-ccw 0.78s linear infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-track {
+  animation: hamsco-track-scroll 0.78s linear infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-streak-1 {
+  animation: hamsco-streak-trail 0.78s ease-out infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-streak-2 {
+  animation: hamsco-streak-trail 0.78s ease-out 0.36s infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-letter {
+  animation: hamsco-letter-wave 2.1s ease-in-out infinite;
+}
+
+.hamsco-logo-animated .hamsco-anim-l1 { animation-delay: 0s; }
+.hamsco-logo-animated .hamsco-anim-l2 { animation-delay: 0.08s; }
+.hamsco-logo-animated .hamsco-anim-l3 { animation-delay: 0.16s; }
+.hamsco-logo-animated .hamsco-anim-l4 { animation-delay: 0.24s; }
+.hamsco-logo-animated .hamsco-anim-l5 { animation-delay: 0.32s; }
+.hamsco-logo-animated .hamsco-anim-l6 { animation-delay: 0.4s; }
+
+.hamsco-loader-bar-fill {
+  animation: hamsco-loader-glide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.hamsco-top-progress-bar {
+  animation: hamsco-top-progress 3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hamsco-scroll-nudge {
+  animation: hamsco-scroll-nudge 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes hamsco-scroll-nudge {
+  0%, 100% {
+    transform: translateY(-1.5px);
+  }
+  50% {
+    transform: translateY(2.5px);
+  }
+}
+
+/* Failsafe CSS: si JS no hidrata, el splash inicial nunca oculta el sitio */
+.hamsco-splash-shell {
+  animation: hamsco-splash-failsafe 0.35s ease 4.5s forwards;
+}
+
+@keyframes hamsco-cart-bounce {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-1.8px) rotate(-1.1deg);
+  }
+  65% {
+    transform: translateY(0.5px) rotate(0.7deg);
+  }
+}
+
+@keyframes hamsco-hamster-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-2px) rotate(1.4deg);
+  }
+  70% {
+    transform: translateY(0.5px) rotate(-0.8deg);
+  }
+}
+
+@keyframes hamsco-eyes-blink {
+  0%, 72%, 80%, 100% {
+    transform: scaleY(1);
+  }
+  76% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes hamsco-bag-sway {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  45% {
+    transform: translateY(-0.9px) rotate(-2.2deg);
+  }
+}
+
+@keyframes hamsco-wheel-ccw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes hamsco-track-scroll {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hamsco-streak-trail {
+  0% {
+    transform: translateX(-4px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translateX(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes hamsco-letter-wave {
+  0%, 60%, 100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.58;
+  }
+}
+
+@keyframes hamsco-loader-glide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(55%);
+  }
+  100% {
+    transform: translateX(210%);
+  }
+}
+
+@keyframes hamsco-top-progress {
+  0% {
+    transform: scaleX(0.08);
+  }
+  60% {
+    transform: scaleX(0.72);
+  }
+  100% {
+    transform: scaleX(0.9);
+  }
+}
+
+@keyframes hamsco-splash-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@keyframes hamsco-reduced-breathe {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Alternativa accesible: pulso suave de opacidad sin desplazamiento espacial */
+  .hamsco-logo-animated .hamsco-anim-letter,
+  .hamsco-loader-reduced-pulse {
+    animation-name: hamsco-reduced-breathe !important;
+    animation-duration: 2.2s !important;
+    animation-timing-function: ease-in-out !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* ==========================================================================
+   Sistema de secciones Home responsive (sin recortes ni rebotes de scroll)
+   ========================================================================== */
+
+html.hamsco-home-snap {
+  scroll-padding-top: var(--hamsco-header-h);
+}
+
+.hamsco-home-section {
+  position: relative;
+  z-index: 10;
+  scroll-margin-top: var(--hamsco-header-h);
+  overflow-x: clip;
+}
+
+.hamsco-home-section-full {
+  position: relative;
+  z-index: 10;
+  scroll-margin-top: var(--hamsco-header-h);
+  overflow-x: clip;
+}
+
+.hamsco-home-hero {
+  position: relative;
+  z-index: 10;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+
+@media (min-width: 1024px) and (min-height: 680px) {
+  .hamsco-home-section-full {
+    min-height: calc(100svh - var(--hamsco-header-h));
+  }
+}
+
+/* Transición física suave tipo cajas en movimiento (sin parpadeo ni ocultamiento) */
+[data-hamsco-box-section="true"] {
+  box-shadow: 0 -10px 28px -18px rgba(46, 43, 40, 0.22);
+}
+
+[data-hamsco-box-section="true"] > .hamsco-container,
+[data-hamsco-box-section="true"] > [data-box-stage="true"] {
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  [data-hamsco-box-section="true"][data-box-state="below"] > .hamsco-container,
+  [data-hamsco-box-section="true"][data-box-state="below"] > [data-box-stage="true"] {
+    transform: translate3d(0, 20px, 0) scale(0.988);
+    opacity: 0.88;
+  }
+
+  [data-hamsco-box-section="true"][data-box-state="above"] > .hamsco-container,
+  [data-hamsco-box-section="true"][data-box-state="above"] > [data-box-stage="true"] {
+    transform: translate3d(0, -14px, 0) scale(0.992);
+    opacity: 0.92;
+  }
+
+  [data-hamsco-box-section="true"][data-box-state="active"] > .hamsco-container,
+  [data-hamsco-box-section="true"][data-box-state="active"] > [data-box-stage="true"] {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Posicionamiento limpio del banner c15t en móvil sobre la barra fija inferior */
+@media (max-width: 767px) {
+  [data-prompt][data-variant="floating"] {
+    bottom: 5.25rem !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+}
+
+/* Textura madera de tarima / pallet industrial */
+.hamsco-pallet-wood {
+  background-color: #d8af7c;
+  background-image:
+    linear-gradient(180deg, rgba(255, 245, 228, 0.28) 0%, rgba(122, 74, 30, 0.14) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 74, 28, 0.08) 0px,
+      rgba(120, 74, 28, 0.08) 2px,
+      transparent 2px,
+      transparent 16px
+    );
+}
+
+.hamsco-pallet-plank {
+  background: linear-gradient(180deg, #e2bd8c 0%, #cf9f66 55%, #bf8c52 100%);
+  border: 1px solid #9e6e3a;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.55);
+}
+
+.hamsco-pallet-foot {
+  background: linear-gradient(180deg, #a87641 0%, #86592b 100%);
+  border: 1px solid #6b441d;
+}
+
+/* Cartón corrugado para cajas de envío (sección social) */
+.hamsco-cardboard {
+  background-color: #d9b282;
+  background-image:
+    linear-gradient(160deg, rgba(255, 244, 226, 0.34) 0%, rgba(145, 96, 46, 0.12) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(130, 84, 36, 0.055) 0px,
+      rgba(130, 84, 36, 0.055) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+}
+
+.hamsco-packing-tape {
+  background: linear-gradient(
+    90deg,
+    rgba(251, 169, 4, 0.42) 0%,
+    rgba(252, 212, 120, 0.72) 50%,
+    rgba(251, 169, 4, 0.42) 100%
+  );
+  border-inline: 1px dashed rgba(180, 84, 4, 0.35);
+}
+
+/* Papel térmico de nota de envío */
+.hamsco-waybill-paper {
+  background-color: #fffdf8;
+  background-image: radial-gradient(rgba(62, 58, 54, 0.04) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+/* Papel comercial de Orden de Compra */
+.hamsco-po-paper {
+  background-color: #fffdf9;
+  background-image: linear-gradient(
+    180deg,
+    rgba(88, 124, 180, 0.04) 0px,
+    rgba(88, 124, 180, 0.04) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  background-size: 100% 26px;
+}
+
+/* Animación baliza montacargas */
+@keyframes hamsco-beacon-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.hamsco-beacon-glow {
+  transform-origin: center;
+  animation: hamsco-beacon-pulse 1.1s ease-in-out infinite;
+}
+
+/* Scrollbar limpio en sliders horizontales */
+.hamsco-x-slider {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 84, 4, 0.45) rgba(217, 194, 188, 0.35);
+}
+
+.hamsco-x-slider::-webkit-scrollbar {
+  height: 6px;
+}
+
+.hamsco-x-slider::-webkit-scrollbar-track {
+  background: rgba(217, 194, 188, 0.3);
+  border-radius: 9999px;
+}
+
+.hamsco-x-slider::-webkit-scrollbar-thumb {
+  background: rgba(180, 84, 4, 0.5);
+  border-radius: 9999px;
 }

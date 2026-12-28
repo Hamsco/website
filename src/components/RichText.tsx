@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 interface LexicalNode {
@@ -6,6 +7,11 @@ interface LexicalNode {
   text?: string
   format?: number
   url?: string
+  fields?: {
+    url?: string
+    newTab?: boolean
+    linkType?: string
+  }
   listType?: string
   children?: LexicalNode[]
 }
@@ -58,18 +64,28 @@ function renderNode(node: LexicalNode, idx: number): React.ReactNode {
       )
     case 'listitem':
       return <li key={idx}>{children}</li>
-    case 'link':
+    case 'link': {
+      const href = node.fields?.url || node.url || '#'
+      const isExternal = /^https?:\/\//i.test(href) || Boolean(node.fields?.newTab)
+      if (!isExternal && href.startsWith('/')) {
+        return (
+          <Link key={idx} href={href} className="hamsco-link inline">
+            {children}
+          </Link>
+        )
+      }
       return (
         <a
           key={idx}
-          href={node.url || '#'}
-          className="hamsco-link"
-          target={node.url?.startsWith('http') ? '_blank' : undefined}
-          rel={node.url?.startsWith('http') ? 'noopener noreferrer' : undefined}
+          href={href}
+          className="hamsco-link inline"
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
         >
           {children}
         </a>
       )
+    }
     default:
       return <React.Fragment key={idx}>{children}</React.Fragment>
   }
