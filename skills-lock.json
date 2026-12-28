@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "coolicons": {
+      "source": "krystonschwarze/coolicons",
+      "sourceType": "github",
+      "skillPath": "skills/coolicons/SKILL.md",
+      "computedHash": "d853b00c4b325a5ca22fb5ed03229a8aef3d18c5dc236cef60937b849ce0b814"
+    },
     "payload": {
       "source": "payloadcms/skills",
       "sourceType": "github",
