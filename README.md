@@ -335,3 +335,89 @@ Todas las colecciones incluyen automáticamente `id`, `createdAt` y `updatedAt`.
 ## Assets de marca
 
 Consulta `public/brand/README.md` para reemplazar los logotipos SVG (`22:6.5`), agregar las fuentes `GothamBlack.woff2` / `GothamBook.woff2` en `public/fonts/` o cargar fotos reales directamente desde `/admin`.
+
+---
+
+## Despliegue en Vercel, Cloudflare R2 y Vercel Analytics
+
+El proyecto está configurado para desplegarse en **Vercel** (proyecto vinculado `hamsco` en `.vercel/project.json`) con **Vercel Web Analytics** y almacenamiento de objetos en **Cloudflare R2** (`@payloadcms/storage-s3`).
+
+### 1. Variables de entorno en Vercel (Project Settings → Environment Variables)
+
+| Variable | Requerida | Descripción |
+| :--- | :--- | :--- |
+| `DATABASE_URI` *(o `POSTGRES_URL` / `DATABASE_URL`)* | Sí | Conexión PostgreSQL (Neon, Supabase o Vercel Storage). |
+| `PAYLOAD_SECRET` | Sí | Clave secreta aleatoria de ≥32 caracteres (`openssl rand -hex 32`). |
+| `NEXT_PUBLIC_SITE_URL` | Sí (Prod) | Dominio público canónico (ej. `https://hamsco.com.mx`). En previews usa `VERCEL_URL` automáticamente. |
+| `R2_BUCKET` | Recomendada | Nombre del bucket en Cloudflare R2 (ej. `hamsco-media`). Sin credenciales R2, en local se usa `media/`. |
+| `R2_ACCOUNT_ID` *(o `R2_ENDPOINT`)* | Recomendada | Account ID de Cloudflare (construye `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`) o endpoint S3 explícito. |
+| `R2_ACCESS_KEY_ID` | Recomendada | Access Key ID del API Token de Cloudflare R2 (permiso *Object Read & Write*). |
+| `R2_SECRET_ACCESS_KEY` | Recomendada | Secret Access Key del API Token de Cloudflare R2. |
+| `R2_PUBLIC_URL` | Recomendada (Prod) | Dominio público del bucket (Custom Domain ej. `https://media.hamsco.com.mx` o subdominio `https://pub-*.r2.dev`). Si se omite, Payload sirve los archivos vía proxy interno. |
+| `R2_PREFIX` | Opcional | Carpeta prefijo dentro del bucket (ej. `multimedia`). |
+| `NEXT_PUBLIC_GTAG_ID` | Opcional | ID de Google Analytics / GTM (`G-...` / `GTM-...`), gestionado vía `c15t`. |
+
+### 2. Activar Vercel Web Analytics
+
+1. Abre tu proyecto en el dashboard de Vercel → pestaña **Analytics** → **Enable**.
+2. El paquete `@vercel/analytics` ya está integrado en `src/components/VercelAnalytics.tsx` y montado en `src/app/(frontend)/layout.tsx` (excluye `/admin` y `/api`, funciona sin cookies).
+3. Eventos personalizados sin PII registrados con `track()` (activos en plan Pro/Enterprise): `quote_submitted` y `whatsapp_click`.
+
+### 3. Almacenamiento multimedia (Cloudflare R2)
+
+- `@payloadcms/storage-s3` se activa automáticamente cuando existen `R2_BUCKET`, `R2_ACCOUNT_ID` (o `R2_ENDPOINT`), `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`, con `clientUploads: true` para subir archivos directo desde el navegador a R2 y evitar el límite de 4.5 MB de Vercel.
+- En Cloudflare Dashboard → **R2** → tu bucket → **Settings → CORS Policy**, agrega esta política para permitir subidas directas desde `/admin`:
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://hamsco.com.mx",
+      "https://www.hamsco.com.mx",
+      "http://localhost:3000"
+    ],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+- Conecta un **Custom Domain** (ej. `media.hamsco.com.mx`) o habilita el subdominio público `r2.dev` en el bucket y colócalo en `R2_PUBLIC_URL` para servir imágenes directo desde la red de Cloudflare sin pasar por funciones serverless.
+
+### 4. MTA-STS (RFC 8461)
+
+La política MTA-STS se sirve sin redirecciones en `/.well-known/mta-sts.txt` (`src/app/.well-known/mta-sts.txt/route.ts`) con `Content-Type: text/plain; charset=utf-8` y finales de línea CRLF.
+
+- **Variables opcionales en Vercel:**
+  - `MTA_STS_MODE`: `testing` *(default recomendado al inicio)*, `enforce` o `none`.
+  - `MTA_STS_MX`: servidores MX separados por coma (default Google Workspace para `hamsco.com.mx`: `aspmx.l.google.com,*.aspmx.l.google.com,*.googlemail.com,smtp.google.com`).
+  - `MTA_STS_MAX_AGE`: vigencia en segundos (default: `604800` = 7 días; máx. RFC 8461: `31557600`).
+
+- **Configuración DNS y dominio en Vercel:**
+  1. En **Vercel → Settings → Domains**, agrega `mta-sts.hamsco.com.mx` asignado a Producción **sin redirección** (RFC 8461 prohíbe seguir redirects HTTP).
+  2. Crea estos registros DNS en tu proveedor para `hamsco.com.mx`:
+
+| Tipo | Host / Nombre | Valor |
+| :--- | :--- | :--- |
+| `CNAME` | `mta-sts` | `cname.vercel-dns.com` |
+| `TXT` | `_mta-sts` | `v=STSv1; id=2026122801` |
+| `TXT` | `_smtp._tls` | `v=TLSRPTv1; rua=mailto:webmaster@hamsco.com.mx` |
+
+> **Activación gradual:** tras validar reportes TLS-RPT sin errores durante 1–2 semanas, cambia `MTA_STS_MODE=enforce` en Vercel y actualiza el `id` en `_mta-sts` (ej. `id=2027011501`) para forzar la renovación de caché en remitentes.
+
+### 5. Comandos de despliegue CLI
+
+```bash
+# 1. Iniciar sesión en Vercel CLI (si tu sesión expiró)
+vercel login
+
+# 2. Sincronizar variables de entorno locales (opcional)
+vercel env pull .env.local
+
+# 3. Desplegar a producción
+vercel --prod
+```
+
+> **Base de datos en producción:** ejecuta las migraciones de Payload (`pnpm payload migrate`) o siembra el catálogo inicial (`pnpm seed`) apuntando a tu PostgreSQL de producción antes o después del primer despliegue.

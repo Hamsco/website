@@ -167,9 +167,9 @@ Esquema simplificado para **PayloadCMS v3** siguiendo convenciones nativas (`/pa
 ---
 
 ### 8. `paginas` — Páginas (Inicio, Internas y Legales)
-- **Descripción:** Gestor unificado para la página de inicio (`slug: 'inicio'`), páginas informativas/landings (`/como-comprar`, `/nosotros`, campañas) y documentos legales (`tipo: 'legal'`: Privacidad, Términos y Condiciones, Devoluciones). Permite armar cada vista con encabezado opcional (`portada`) y bloques modulares sencillos, además de controlar su visibilidad en menú superior y pie de página.
+- **Descripción:** Gestor modular pensado para editores: todo el contenido visual de portada (`slug: 'inicio'`), páginas informativas/landings y documentos legales (`tipo: 'legal'`) se construye arrastrando y ordenando bloques en **`secciones`** (`type: 'blocks'`, `initCollapsed: true`).
 - **Grupo Admin:** `Contenido` · **Título:** `titulo` · **Borradores:** `versions: { drafts: true }`
-- **Convención de rutas:** `slug: 'inicio'` → `/` · `tipo: 'legal'` → `/legal/[slug]` · `tipo: 'general'` → `/[slug]`.
+- **Convención de rutas:** `slug: 'inicio'` → `/` · `tipo: 'legal'` → `/legal/[slug]` · `inicio | nosotros | servicios | contacto` → `/[slug]`.
 - **Columnas por defecto:** `['titulo', 'slug', 'tipo', 'mostrarEnMenu', 'mostrarEnPie', '_status', 'updatedAt']`
 - **Acceso:** Lectura pública solo `_status = 'published'`; usuarios autenticados todo.
 - **Plugins:** SEO (`meta`), Search (prioridad `12`), Redirects (destino), Form Builder (destino redirect), Import/Export (CSV/JSON), MCP (CRUD).
@@ -178,22 +178,25 @@ Esquema simplificado para **PayloadCMS v3** siguiendo convenciones nativas (`/pa
 | :--- | :--- | :---: | :--- | :--- |
 | `titulo` | `text` | Sí | Main | Título de la página (ej. *Inicio*, *Cómo comprar*, *Política de Privacidad*) |
 | `resumen` | `textarea` | No | Main | Resumen breve para listados, búsqueda y fallback SEO |
-| `portada` | `group` | No | Main | `etiqueta` (`text`), `encabezado` (`text`), `subtitulo` (`textarea`), `botonPrimarioTexto` (`text`), `botonPrimarioUrl` (`text`), `botonSecundarioTexto` (`text`), `botonSecundarioUrl` (`text`), `imagen` (`upload -> multimedia`) |
-| `bloques` | `blocks` | No | Main | Bloques simples para componer inicio, páginas internas y textos legales (ver detalle abajo) |
+| `secciones` | `blocks` | No | Main | `initCollapsed: true`. Constructor modular de secciones ordenables (10 bloques, ver abajo) |
 | `meta` *(SEO)* | `group` | No | Tab SEO | `{ title?: text, description?: textarea, image?: upload(multimedia) }` |
 | `slug` | `slugField({ useAsSlug: 'titulo' })` | Sí | Sidebar | Autogenerado desde `titulo`, único e indexado (`inicio` para `/`) |
-| `tipo` | `select` | Sí | Sidebar | Default `'general'`, `index: true`. Opciones: `general` (Página / Inicio), `legal` (Documento legal) |
+| `tipo` | `select` | Sí | Sidebar | Default `'inicio'`, `index: true`. Opciones: `inicio` (Inicio), `nosotros` (Nosotros), `servicios` (Servicios), `contacto` (Contacto), `legal` (Legal) |
 | `mostrarEnMenu` | `checkbox` | No | Sidebar | Default `false`. Mostrar enlace en menú superior |
 | `mostrarEnPie` | `checkbox` | No | Sidebar | Default `false`. Mostrar enlace en pie de página |
 | `orden` | `number` | No | Sidebar | Default `0`. Orden en navegación |
 
-**Bloques de `paginas.bloques` (6 bloques simples):**
-1. `contenido` — `cuerpo` (`richText` Lexical, req) *(usado también para texto legal)*
-2. `metricas` — `elementos` (`array`, `maxRows: 4`: `{ valor: text (req), etiqueta: text (req) }`)
-3. `pilares` — `encabezado` (`text`), `elementos` (`array`, `maxRows: 4`: `{ titulo: text (req), descripcion: textarea (req) }`)
-4. `pasos` — `encabezado` (`text`), `elementos` (`array`, `maxRows: 5`: `{ numero: text, titulo: text (req), descripcion: textarea (req) }`)
-5. `llamadoAccion` — `encabezado` (`text`, req), `descripcion` (`textarea`), `botonTexto` (`text`), `botonUrl` (`text`), `tema` (`select`: `claro \| marino`, default `'marino'`)
-6. `formulario` — `encabezado` (`text`), `introduccion` (`textarea`), `formulario` (`relationship -> forms`, req)
+**Bloques de `paginas.secciones` (10 secciones editoriales):**
+1. `portada` — `etiqueta` (`text`), `encabezado` (`text`, req), `subtitulo` (`textarea`), `botonPrimarioTexto`/`Url`, `botonSecundarioTexto`/`Url`, `imagen` (`upload -> multimedia`)
+2. `contenido` — `encabezado` (`text`), `cuerpo` (`richText` Lexical, req) *(usado también para texto legal)*
+3. `metricas` — `elementos` (`array`, `maxRows: 4`: `{ valor: text (req), etiqueta: text (req) }`)
+4. `pilares` — `etiqueta` (`text`), `encabezado` (`text`), `elementos` (`array`, `maxRows: 4`: `{ titulo: text (req), descripcion: textarea (req) }`)
+5. `pasos` — `etiqueta` (`text`), `encabezado` (`text`), `elementos` (`array`, `maxRows: 5`: `{ numero: text, titulo: text (req), descripcion: textarea (req) }`)
+6. `lotesDestacados` — `etiqueta` (`text`), `encabezado` (`text`, req), `subtitulo` (`textarea`), `soloDestacados` (`checkbox`, default `true`), `limite` (`number`, 1–12, default `6`)
+7. `testimonios` — `etiqueta` (`text`), `encabezado` (`text`, req), `limite` (`number`, 1–9, default `3`)
+8. `preguntasFrecuentes` — `etiqueta` (`text`), `encabezado` (`text`, req), `tema` (`select`: `todos \| compras \| envios \| pagos \| garantia`), `limite` (`number`, 1–20, default `6`)
+9. `llamadoAccion` — `encabezado` (`text`, req), `descripcion` (`textarea`), `botonTexto` (`text`), `botonUrl` (`text`), `tema` (`select`: `claro \| marino`, default `'marino'`)
+10. `formulario` — `etiqueta` (`text`), `encabezado` (`text`), `introduccion` (`textarea`), `formulario` (`relationship -> forms`, req)
 
 ---
 
@@ -262,11 +265,11 @@ erDiagram
     CATEGORIAS ||--o{ COTIZACIONES : "categoria"
     LOTES ||--o{ COTIZACIONES : "lote"
     MULTIMEDIA ||--o{ LOTES : "imagenPortada / galeria / meta.image"
-    MULTIMEDIA ||--o{ PAGINAS : "portada.imagen / meta.image"
+    MULTIMEDIA ||--o{ PAGINAS : "secciones.portada.imagen / meta.image"
     MULTIMEDIA ||--o{ TESTIMONIOS : "foto"
     MULTIMEDIA ||--o{ CONFIGURACION_SITIO : "logoClaro / logoNegativo"
     FORMS ||--o{ FORM_SUBMISSIONS : "form"
-    FORMS ||--o{ PAGINAS : "bloques.formulario"
+    FORMS ||--o{ PAGINAS : "secciones.formulario"
     USUARIOS ||--o{ PAYLOAD_MCP_API_KEYS : "user"
     LOTES ||--o{ SEARCH : "doc"
     CATEGORIAS ||--o{ SEARCH : "doc"
